@@ -2,6 +2,7 @@ import Link from 'next/link';
 import SolarBatteryIllustration from '../components/SolarBatteryIllustration';
 import Reveal from '../components/Reveal';
 import { indexablePage } from '../../lib/seo';
+import { BASE_PATH } from '../../lib/basePath';
 
 export const metadata = indexablePage({
   path: '/solar-battery',
@@ -38,6 +39,27 @@ export default function SolarBatteryPage() {
           <div className="hero-art" data-reveal>
             <SolarBatteryIllustration />
           </div>
+        </div>
+      </section>
+
+      <section>
+        <div className="container" data-reveal>
+          <div className="eyebrow">See How It Works</div>
+          <h2 style={{ fontSize: '1.5rem', marginBottom: 16 }}>
+            One homeowner enquiry, matched to one installer.
+          </h2>
+          <figure className="hero-video" style={{ maxWidth: 820 }}>
+            <video
+              controls
+              playsInline
+              preload="none"
+              poster={`${BASE_PATH}/media/how-it-works-poster.jpg`}
+              aria-label="How Halo Lead Exchange works, a video of just over a minute, with captions"
+            >
+              <source src={`${BASE_PATH}/media/how-it-works.mp4`} type="video/mp4" />
+            </video>
+            <figcaption>How it works in just over a minute: the enquiry, the checks, the preview and the delivery.</figcaption>
+          </figure>
         </div>
       </section>
 
