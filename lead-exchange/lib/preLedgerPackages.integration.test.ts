@@ -142,6 +142,40 @@ describe.skipIf(!adminUrl)('pre-ledger packages (real Postgres)', () => {
     expect((await recordViaRoute(preLedger())).status).toBe(403);
   });
 
+  it('applies the cutoff exactly: 06:45:59 UTC on 26 November is allowed, 06:46:00 is refused', async () => {
+    const before = await recordViaRoute(preLedger({ verified_at: '2026-11-26T06:45:59Z' }));
+    expect(before.status).toBe(201);
+    expect(before.body.expires_at).toBeNull();
+    const at = await recordViaRoute(preLedger({ verified_at: '2026-11-26T06:46:00Z' }));
+    expect(at.status).toBe(400);
+    // The database enforces the same boundary whatever the route does.
+    const ok = await one(`INSERT INTO buyer_packages (buyer_id, amount_paid, leads_included, transaction_reference, paid_at, verified_by, verified_at, recorded_as_pre_ledger, pre_ledger_note)
+                          VALUES ($1, 200, 2, $2, now(), 'x', '2026-11-26 06:45:59.999+00', true, 'n') RETURNING expires_at`, [buyerId, ref()]);
+    expect(ok.expires_at).toBeNull();
+    await expect(q(`INSERT INTO buyer_packages (buyer_id, amount_paid, leads_included, transaction_reference, paid_at, verified_by, verified_at, recorded_as_pre_ledger, pre_ledger_note)
+                    VALUES ($1, 200, 2, $2, now(), 'x', '2026-11-26 06:46:00+00', true, 'n')`, [buyerId, ref()])).rejects.toThrow(/before the credits ledger went live/);
+  });
+
+  it('refuses a duplicate submission with the same Tide reference, creating only one package', async () => {
+    const body = preLedger({ transaction_reference: 'TIDE-TEST-DUPLICATE-1' });
+    const first = await recordViaRoute(body);
+    expect(first.status).toBe(201);
+    const again = await recordViaRoute(body);
+    expect(again.status).toBe(409);
+    const both = await Promise.all([recordViaRoute(preLedger({ transaction_reference: 'TIDE-TEST-DUPLICATE-2' })), recordViaRoute(preLedger({ transaction_reference: 'TIDE-TEST-DUPLICATE-2' }))]);
+    expect(both.map((r) => r.status).sort()).toEqual([201, 409]);
+    expect((await one(`SELECT count(*)::int AS n FROM buyer_packages WHERE transaction_reference IN ('TIDE-TEST-DUPLICATE-1', 'TIDE-TEST-DUPLICATE-2')`)).n).toBe(2);
+  });
+
+  it('refuses negative or fractional counts of leads already supplied, through the route and the database', async () => {
+    expect((await recordViaRoute(preLedger({ opening_leads_used: -1 }))).status).toBe(400);
+    expect((await recordViaRoute(preLedger({ opening_leads_used: 1.5 }))).status).toBe(400);
+    await expect(q(`INSERT INTO buyer_packages (buyer_id, amount_paid, leads_included, transaction_reference, paid_at, verified_by, verified_at, recorded_as_pre_ledger, opening_leads_used, pre_ledger_note)
+                    VALUES ($1, 200, 2, $2, now(), 'x', '2026-11-07', true, -1, 'n')`, [buyerId, ref()])).rejects.toThrow(/violates check constraint/);
+    await expect(q(`INSERT INTO buyer_packages (buyer_id, amount_paid, leads_included, transaction_reference, paid_at, verified_by, verified_at, recorded_as_pre_ledger, opening_leads_used, pre_ledger_note)
+                    VALUES ($1, 200, 2, $2, now(), 'x', '2026-11-07', true, 3, 'n')`, [buyerId, ref()])).rejects.toThrow(/violates check constraint/);
+  });
+
   it('keeps new packages exactly as before: six-month expiry, nothing used, no pre-ledger fields', async () => {
     const res = await recordViaRoute({ ...base(), amount_paid: 425, leads_included: 5 });
     expect(res.status).toBe(201);
