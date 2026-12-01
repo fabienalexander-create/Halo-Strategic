@@ -4,6 +4,7 @@ import { requireAdmin } from '../../../../../../lib/requireAdmin';
 import { sendLeadDeliveryEmail } from '../../../../../../lib/leadDeliveryEmail';
 import { leadOfferEmail, internalOfferCopyEmail, leadUnlockedEmail, internalReleaseCopyEmail, type AppointmentDetails } from '../../../../../../lib/emailTemplates';
 import { categoryLabel, isConfiguredIndustrySlug } from '../../../../../../lib/industries';
+import { sendHomeownerMatched } from '../../../../../../lib/homeownerEmail';
 
 interface Body {
   buyer_id?: number;
@@ -475,6 +476,9 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
             }),
           });
         }
+        // Homeowner "matched" email: only after release, and only with the homeowner's recorded,
+        // un-withdrawn confirmation for this business. Off unless HOMEOWNER_EMAILS_ENABLED=true.
+        await sendHomeownerMatched(db, allocationId);
       }
     }
 

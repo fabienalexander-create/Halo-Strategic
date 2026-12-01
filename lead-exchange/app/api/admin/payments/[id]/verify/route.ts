@@ -5,6 +5,7 @@ import { sendLeadDeliveryEmail } from '../../../../../../lib/leadDeliveryEmail';
 import { leadUnlockedEmail, internalReleaseCopyEmail } from '../../../../../../lib/emailTemplates';
 import { categoryLabel } from '../../../../../../lib/industries';
 import { appointmentFromRow } from '../../../../../../lib/appointments';
+import { sendHomeownerMatched } from '../../../../../../lib/homeownerEmail';
 
 interface Body {
   transaction_reference?: string;
@@ -170,6 +171,9 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         });
       }
     }
+
+    // Homeowner "matched" email, after release only; same checks as in the allocate route.
+    if (released) await sendHomeownerMatched(db, row.lead_allocation_id);
 
     return NextResponse.json({ payment_status: 'PAID', released });
   } catch (err) {

@@ -55,6 +55,25 @@ export function smallNote(html: string): string {
   return `<p style="margin:12px 0 0;font-family:${SANS};font-size:13px;line-height:20px;color:${SLATE};">${html}</p>`;
 }
 
+// A numbered list of short steps, e.g. "what happens next". Items are already-escaped HTML.
+export function stepList(items: string[]): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0 0;width:100%;">
+${items
+  .map(
+    (item, i) => `<tr>
+<td style="width:30px;padding:0 10px 12px 0;vertical-align:top;"><div style="width:26px;height:26px;border-radius:13px;background:${PAPER};border:1px solid ${BORDER};font-family:${SANS};font-size:13px;line-height:26px;font-weight:bold;text-align:center;color:${BRONZE_TEXT};">${i + 1}</div></td>
+<td style="padding:3px 0 12px;vertical-align:top;font-family:${SANS};font-size:15px;line-height:22px;color:${INK};">${item}</td>
+</tr>`,
+  )
+  .join('\n')}
+</table>`;
+}
+
+// Sign-off used by every branded email.
+export function signOff(): string {
+  return `<p style="margin:24px 0 0;font-family:${SANS};font-size:15px;line-height:23px;color:${INK};">Kind regards,<br>Halo Strategic</p>`;
+}
+
 export function link(href: string, label: string): string {
   return `<a href="${href}" style="color:${BRONZE_TEXT};text-decoration:underline;">${label}</a>`;
 }
@@ -68,6 +87,9 @@ export function leadEmailLayout(params: {
   headline: string; // escaped
   badgeText?: string; // escaped
   bodyHtml: string;
+  // Footer under the card. Defaults to the approved-buyer line used by the lead emails; other
+  // audiences (applicants, prospects, homeowners) pass their own, already-escaped HTML.
+  footerHtml?: string;
 }): string {
   return `<!doctype html>
 <html lang="en-GB">
@@ -89,7 +111,7 @@ ${params.badgeText ? `<div style="margin-top:12px;">${badge(params.badgeText)}</
 <h1 style="margin:14px 0 8px;font-family:${SERIF};font-size:26px;line-height:32px;font-weight:normal;color:${NAVY_DEEP};">${params.headline}</h1>
 ${params.bodyHtml}
 </td></tr>
-<tr><td style="padding:16px 8px;font-family:${SANS};font-size:12px;line-height:18px;color:${SLATE};text-align:center;">Halo Lead Exchange is part of Halo Strategic. You are receiving this because you are an approved buyer.</td></tr>
+<tr><td style="padding:16px 8px;font-family:${SANS};font-size:12px;line-height:18px;color:${SLATE};text-align:center;">${params.footerHtml ?? 'Halo Lead Exchange is part of Halo Strategic. You are receiving this because you are an approved buyer.'}</td></tr>
 </table>
 </td></tr>
 </table>

@@ -1,4 +1,8 @@
-import { LEAD_REPLACEMENT_POLICY_URL, detailRows, leadEmailLayout, link, paragraph, primaryButton, smallNote } from './leadEmailLayout';
+import { LEAD_REPLACEMENT_POLICY_URL, detailRows, leadEmailLayout, link, paragraph, primaryButton, signOff, smallNote, stepList } from './leadEmailLayout';
+import { canonicalUrl } from './seo';
+
+const PRIVACY_POLICY_URL = canonicalUrl('/privacy-policy');
+const APPLICANT_FOOTER = 'Halo Lead Exchange is part of Halo Strategic. You are receiving this because you applied to become a buyer.';
 
 function escapeHtml(value: string): string {
   return value
@@ -64,12 +68,10 @@ ${address}
 
 You're receiving this because you registered interest in the Halo Lead Exchange. This is part of a bounded series of up to 5 emails.
 Unsubscribe from this series: ${unsubscribeUrl}`,
-    html: `<hr style="margin-top:24px;border:none;border-top:1px solid #ddd;">
-<p style="color:#888;font-size:0.8rem;">
-Halo Strategic<br>${escapeHtml(address)}<br><br>
+    // Rendered inside the branded layout's footer row (leadEmailLayout footerHtml).
+    html: `Halo Strategic<br>${escapeHtml(address)}<br><br>
 You're receiving this because you registered interest in the Halo Lead Exchange. This is part of a bounded series of up to 5 emails.<br>
-<a href="${unsubscribeUrl}" style="color:#888;">Unsubscribe from this series</a>
-</p>`,
+<a href="${unsubscribeUrl}" style="color:#44546A;text-decoration:underline;">Unsubscribe from this series</a>`,
     headers: {
       'List-Unsubscribe': `<${unsubscribeUrl}>`,
       'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
@@ -92,11 +94,18 @@ We'll be in touch with the next steps shortly.
 
 Kind regards,
 Halo Strategic`,
-    html: `<p>Hi ${name},</p>
-<p>Thanks for applying to join the Halo Strategic Lead Exchange.</p>
-<p>We've received your application and our team will review your business details, service areas and requirements.</p>
-<p>We'll be in touch with the next steps shortly.</p>
-<p>Kind regards,<br>Halo Strategic</p>`,
+    html: leadEmailLayout({
+      title: "We've received your Halo Lead Exchange application",
+      preheader: "Thanks for applying to join the Halo Strategic Lead Exchange.",
+      eyebrow: 'Application received',
+      headline: "We've received your application",
+      bodyHtml: `${paragraph(`Hi ${name},`)}
+${paragraph('Thanks for applying to join the Halo Strategic Lead Exchange.')}
+${paragraph("We've received your application and our team will review your business details, service areas and requirements.")}
+${paragraph("We'll be in touch with the next steps shortly.")}
+${signOff()}`,
+      footerHtml: APPLICANT_FOOTER,
+    }),
   };
 }
 
@@ -408,11 +417,25 @@ Your buyer account is not yet active. We'll confirm activation once the commerci
 
 Kind regards,
 Halo Strategic`,
-    html: `<p>Hi ${name},</p>
-<p>Good news — your application has been reviewed and approved to proceed to the commercial agreement stage.</p>
-<p>We'll be in touch to confirm your service area, lead pricing, availability and purchasing arrangements.</p>
-<p>Your buyer account is not yet active. We'll confirm activation once the commercial arrangements have been agreed.</p>
-<p>Kind regards,<br>Halo Strategic</p>`,
+    html: leadEmailLayout({
+      title: 'Your Halo Lead Exchange application has progressed',
+      preheader: 'Your application has been reviewed and approved to proceed to the commercial agreement stage.',
+      eyebrow: 'Application update',
+      headline: 'Your application has progressed',
+      bodyHtml: `${paragraph(`Hi ${name},`)}
+${paragraph('Good news — your application has been reviewed and approved to proceed to the commercial agreement stage.')}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 4px;border-collapse:collapse;">
+${detailRows([
+  { label: 'Application', valueHtml: 'Reviewed and approved' },
+  { label: 'Next step', valueHtml: '<strong>Commercial agreement</strong>' },
+  { label: 'Buyer account', valueHtml: 'Not yet active' },
+])}
+</table>
+${paragraph("We'll be in touch to confirm your service area, lead pricing, availability and purchasing arrangements.")}
+${paragraph("Your buyer account is not yet active. We'll confirm activation once the commercial arrangements have been agreed.")}
+${signOff()}`,
+      footerHtml: APPLICANT_FOOTER,
+    }),
   };
 }
 
@@ -441,12 +464,20 @@ If you'd rather go straight to the full application, you can do that any time he
 
 Kind regards,
 Halo Strategic${footer.text}`,
-    html: `<p>Hi ${name},</p>
-<p>Thanks for registering your interest in the Halo Lead Exchange.</p>
-<p>We connect businesses with relevant homeowner enquiries through a structured marketplace: enquiries are generated through targeted acquisition campaigns, checked against agreed criteria, and only offered to approved buyers.</p>
-<p>This is the first of up to 5 emails explaining how the marketplace works, how enquiries are qualified, and what the application and onboarding process involves.</p>
-<p>If you'd rather go straight to the full application, you can do that any time here: <a href="${params.applyUrl}" style="color:#B08D57;">${params.applyUrl}</a></p>
-<p>Kind regards,<br>Halo Strategic</p>${footer.html}`,
+    html: leadEmailLayout({
+      title: "Thanks for your interest in the Halo Lead Exchange",
+      preheader: "Thanks for your interest in the Halo Lead Exchange",
+      eyebrow: 'Halo Lead Exchange &middot; 1 of 5',
+      headline: "Thanks for your interest in the Halo Lead Exchange",
+      bodyHtml: `${paragraph(`Hi ${name},`)}
+${paragraph("Thanks for registering your interest in the Halo Lead Exchange.")}
+${paragraph("We connect businesses with relevant homeowner enquiries through a structured marketplace: enquiries are generated through targeted acquisition campaigns, checked against agreed criteria, and only offered to approved buyers.")}
+${paragraph("This is the first of up to 5 emails explaining how the marketplace works, how enquiries are qualified, and what the application and onboarding process involves.")}
+${paragraph("If you'd rather go straight to the full application, you can do that any time here:")}
+<div style="margin-top:20px;">${primaryButton(params.applyUrl, 'Apply to become a buyer')}</div>
+${signOff()}`,
+      footerHtml: footer.html,
+    }),
     headers: footer.headers,
   };
 }
@@ -468,12 +499,20 @@ Ready to apply? ${params.applyUrl}
 
 Kind regards,
 Halo Strategic${footer.text}`,
-    html: `<p>Hi ${name},</p>
-<p>A quick explanation of the model behind the Lead Exchange.</p>
-<p>A lead is an input into a commercial system, not the outcome on its own. That's why enquiries are checked against criteria agreed with each buyer before anything is offered, rather than sold as raw, unqualified volume.</p>
-<p>Enquiries are only ever offered to a buyer whose approved coverage area and criteria match, and only once an application has been reviewed and an onboarding call completed.</p>
-<p>Ready to apply? <a href="${params.applyUrl}" style="color:#B08D57;">${params.applyUrl}</a></p>
-<p>Kind regards,<br>Halo Strategic</p>${footer.html}`,
+    html: leadEmailLayout({
+      title: "How the Halo Lead Exchange actually works",
+      preheader: "How the Halo Lead Exchange actually works",
+      eyebrow: 'Halo Lead Exchange &middot; 2 of 5',
+      headline: "How the Halo Lead Exchange actually works",
+      bodyHtml: `${paragraph(`Hi ${name},`)}
+${paragraph("A quick explanation of the model behind the Lead Exchange.")}
+${paragraph("A lead is an input into a commercial system, not the outcome on its own. That's why enquiries are checked against criteria agreed with each buyer before anything is offered, rather than sold as raw, unqualified volume.")}
+${paragraph("Enquiries are only ever offered to a buyer whose approved coverage area and criteria match, and only once an application has been reviewed and an onboarding call completed.")}
+${paragraph("Ready to apply?")}
+<div style="margin-top:20px;">${primaryButton(params.applyUrl, 'Apply to become a buyer')}</div>
+${signOff()}`,
+      footerHtml: footer.html,
+    }),
     headers: footer.headers,
   };
 }
@@ -495,12 +534,20 @@ Apply here when you're ready: ${params.applyUrl}
 
 Kind regards,
 Halo Strategic${footer.text}`,
-    html: `<p>Hi ${name},</p>
-<p>Before any enquiry reaches a buyer, it's checked against the criteria agreed with that buyer: things like coverage area, property type and the qualification questions relevant to that industry.</p>
-<p>Buyers only ever see enquiries that are a genuine fit for their business. If there isn't a suitable match, the enquiry isn't shared with anyone.</p>
-<p>This is also why onboarding matters: the criteria that make an enquiry a &ldquo;fit&rdquo; for your business are agreed with you directly, not assumed.</p>
-<p>Apply here when you're ready: <a href="${params.applyUrl}" style="color:#B08D57;">${params.applyUrl}</a></p>
-<p>Kind regards,<br>Halo Strategic</p>${footer.html}`,
+    html: leadEmailLayout({
+      title: "How enquiries are qualified before they reach a buyer",
+      preheader: "How enquiries are qualified before they reach a buyer",
+      eyebrow: 'Halo Lead Exchange &middot; 3 of 5',
+      headline: "How enquiries are qualified before they reach a buyer",
+      bodyHtml: `${paragraph(`Hi ${name},`)}
+${paragraph("Before any enquiry reaches a buyer, it's checked against the criteria agreed with that buyer: things like coverage area, property type and the qualification questions relevant to that industry.")}
+${paragraph("Buyers only ever see enquiries that are a genuine fit for their business. If there isn't a suitable match, the enquiry isn't shared with anyone.")}
+${paragraph("This is also why onboarding matters: the criteria that make an enquiry a &ldquo;fit&rdquo; for your business are agreed with you directly, not assumed.")}
+${paragraph("Apply here when you're ready:")}
+<div style="margin-top:20px;">${primaryButton(params.applyUrl, 'Apply to become a buyer')}</div>
+${signOff()}`,
+      footerHtml: footer.html,
+    }),
     headers: footer.headers,
   };
 }
@@ -520,11 +567,19 @@ Start the application here: ${params.applyUrl}
 
 Kind regards,
 Halo Strategic${footer.text}`,
-    html: `<p>Hi ${name},</p>
-<p>If the Lead Exchange looks like a fit so far, the next step is the full buyer application: your business details, coverage area and service capability.</p>
-<p>Applications are reviewed individually &mdash; access isn't automatic, and every approved applicant completes a mandatory onboarding call before any account is activated.</p>
-<p>Start the application here: <a href="${params.applyUrl}" style="color:#B08D57;">${params.applyUrl}</a></p>
-<p>Kind regards,<br>Halo Strategic</p>${footer.html}`,
+    html: leadEmailLayout({
+      title: "Ready to apply to the Halo Lead Exchange?",
+      preheader: "Ready to apply to the Halo Lead Exchange?",
+      eyebrow: 'Halo Lead Exchange &middot; 4 of 5',
+      headline: "Ready to apply to the Halo Lead Exchange?",
+      bodyHtml: `${paragraph(`Hi ${name},`)}
+${paragraph("If the Lead Exchange looks like a fit so far, the next step is the full buyer application: your business details, coverage area and service capability.")}
+${paragraph("Applications are reviewed individually &mdash; access isn't automatic, and every approved applicant completes a mandatory onboarding call before any account is activated.")}
+${paragraph("Start the application here:")}
+<div style="margin-top:20px;">${primaryButton(params.applyUrl, 'Start your application')}</div>
+${signOff()}`,
+      footerHtml: footer.html,
+    }),
     headers: footer.headers,
   };
 }
@@ -546,15 +601,150 @@ This is the last email in this introductory sequence. If you're ready, you can a
 
 Kind regards,
 Halo Strategic${footer.text}`,
-    html: `<p>Hi ${name},</p>
-<p>A quick summary of what happens once you submit the full application:</p>
-<ol>
-<li>Halo reviews your application against agreed criteria.</li>
-<li>If approved, you'll be invited to a mandatory onboarding call to agree coverage, criteria and commercial terms.</li>
-<li>Once terms are agreed, your account is activated.</li>
-</ol>
-<p>This is the last email in this introductory sequence. If you're ready, you can apply here: <a href="${params.applyUrl}" style="color:#B08D57;">${params.applyUrl}</a></p>
-<p>Kind regards,<br>Halo Strategic</p>${footer.html}`,
+    html: leadEmailLayout({
+      title: "What happens after you apply",
+      preheader: "What happens after you apply",
+      eyebrow: 'Halo Lead Exchange &middot; 5 of 5',
+      headline: "What happens after you apply",
+      bodyHtml: `${paragraph(`Hi ${name},`)}
+${paragraph("A quick summary of what happens once you submit the full application:")}
+${stepList(["Halo reviews your application against agreed criteria.", "If approved, you'll be invited to a mandatory onboarding call to agree coverage, criteria and commercial terms.", "Once terms are agreed, your account is activated."])}
+${paragraph("This is the last email in this introductory sequence. If you're ready, you can apply here:")}
+<div style="margin-top:20px;">${primaryButton(params.applyUrl, 'Start your application')}</div>
+${signOff()}`,
+      footerHtml: footer.html,
+    }),
     headers: footer.headers,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Homeowner emails (prepared 2026-12-01; sending is off until HOMEOWNER_EMAILS_ENABLED is set and
+// Fabien approves). Rules agreed with Fabien:
+//   * Enquiry received confirms receipt only. It never implies the enquiry is approved, matched or
+//     that anyone will definitely be in touch.
+//   * Business matched names the business only after the homeowner has explicitly agreed to that
+//     introduction (lib/homeownerEmail.ts checks the recorded confirmation before sending), using
+//     the name exactly as it was given to them.
+//   * Neither email repeats the homeowner's own contact details or full address back to them, and
+//     neither discloses anything about the buyer beyond the name they already agreed to.
+// The unsubscribe-style footer is deliberately absent: these are service emails about an enquiry
+// the homeowner made, not marketing.
+
+const HOMEOWNER_FOOTER = `Halo Lead Exchange is part of Halo Strategic. You are receiving this because you made an enquiry with us. <a href="${PRIVACY_POLICY_URL}" style="color:#44546A;text-decoration:underline;">How we use your information</a>`;
+
+export function homeownerEnquiryReceivedEmail(params: {
+  firstName: string;
+  leadReference: string;
+  serviceLabel: string; // e.g. "Solar & Battery"
+  postcode: string;
+}): EmailContent {
+  const name = escapeHtml(params.firstName);
+  const service = escapeHtml(params.serviceLabel);
+  const reference = escapeHtml(params.leadReference);
+  const area = escapeHtml(outwardPostcode(params.postcode));
+  return {
+    subject: `We've received your ${params.serviceLabel} enquiry`,
+    text: `Hi ${params.firstName},
+
+Thanks for your ${params.serviceLabel} enquiry. This is just to confirm we've received it.
+
+What happens next:
+1. We check the details you've given us. We may phone or email you if anything needs confirming.
+2. If there's a suitable specialist covering your area, we'll ask you before we pass your details to them, and tell you who they are.
+3. Your details are only shared with a business you've agreed to.
+
+Receiving your enquiry doesn't mean it has been matched yet, and we can't guarantee a specialist is available in every area.
+
+Your reference: ${params.leadReference} (${outwardPostcode(params.postcode)})
+
+If you've changed your mind or anything is wrong, just reply to this email.
+
+Kind regards,
+Halo Strategic
+
+How we use your information: ${PRIVACY_POLICY_URL}`,
+    html: leadEmailLayout({
+      title: `We've received your ${service} enquiry`,
+      preheader: `Thanks for your ${service} enquiry. Here's what happens next.`,
+      eyebrow: 'Enquiry received',
+      headline: `We've received your ${service} enquiry`,
+      bodyHtml: `${paragraph(`Hi ${name},`)}
+${paragraph(`Thanks for your ${service} enquiry. This is just to confirm we've received it.`)}
+<div style="margin-top:22px;font-family:'Courier New',Courier,monospace;font-size:12px;line-height:16px;letter-spacing:1px;text-transform:uppercase;color:#7A5F33;">What happens next</div>
+${stepList([
+  "We check the details you've given us. We may phone or email you if anything needs confirming.",
+  "If there's a suitable specialist covering your area, we'll ask you before we pass your details to them, and tell you who they are.",
+  "Your details are only shared with a business you've agreed to.",
+])}
+${smallNote("Receiving your enquiry doesn't mean it has been matched yet, and we can't guarantee a specialist is available in every area.")}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 4px;border-collapse:collapse;">
+${detailRows([{ label: 'Your reference', valueHtml: reference, mono: true }, { label: 'Area', valueHtml: area }])}
+</table>
+${paragraph("If you've changed your mind or anything is wrong, just reply to this email.")}
+${signOff()}`,
+      footerHtml: HOMEOWNER_FOOTER,
+    }),
+  };
+}
+
+export function homeownerMatchedEmail(params: {
+  firstName: string;
+  leadReference: string;
+  serviceLabel: string;
+  namedBusiness: string; // exactly as recorded on the homeowner's confirmation
+  appointment?: AppointmentDetails | null;
+}): EmailContent {
+  const name = escapeHtml(params.firstName);
+  const service = escapeHtml(params.serviceLabel);
+  const business = escapeHtml(params.namedBusiness);
+  const reference = escapeHtml(params.leadReference);
+  const when = params.appointment ? formatAppointment(params.appointment) : null;
+  return {
+    subject: `Your ${params.serviceLabel} enquiry: ${params.namedBusiness} will be in touch`,
+    text: `Hi ${params.firstName},
+
+As you agreed, we've passed your enquiry to ${params.namedBusiness}.
+${when ? `
+Your appointment: ${when}${params.appointment?.locationNotes ? ` (${params.appointment.locationNotes})` : ''}
+` : ''}
+What to expect:
+1. ${params.namedBusiness} ${when ? 'will see you at the time above, and may contact you beforehand to confirm.' : 'will contact you about your enquiry, by phone or email.'}
+2. Any quote or agreement is between you and them. You're under no obligation to go ahead.
+3. If you don't hear from them, or you've changed your mind, reply to this email and we'll sort it out.
+
+Your reference: ${params.leadReference}
+
+Kind regards,
+Halo Strategic
+
+How we use your information: ${PRIVACY_POLICY_URL}`,
+    html: leadEmailLayout({
+      title: `${business} will be in touch`,
+      preheader: `As you agreed, we've passed your enquiry to ${business}.`,
+      eyebrow: 'Your enquiry',
+      headline: `${business} will be in touch`,
+      bodyHtml: `${paragraph(`Hi ${name},`)}
+${paragraph(`As you agreed, we've passed your ${service} enquiry to <strong>${business}</strong>.`)}
+${when ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 4px;border-collapse:collapse;">
+${detailRows([
+  { label: 'Your appointment', valueHtml: `<strong>${escapeHtml(when)}</strong>` },
+  ...(params.appointment?.locationNotes ? [{ label: 'Where', valueHtml: escapeHtml(params.appointment.locationNotes) }] : []),
+])}
+</table>` : ''}
+<div style="margin-top:22px;font-family:'Courier New',Courier,monospace;font-size:12px;line-height:16px;letter-spacing:1px;text-transform:uppercase;color:#7A5F33;">What to expect</div>
+${stepList([
+  when
+    ? `${business} will see you at the time above, and may contact you beforehand to confirm.`
+    : `${business} will contact you about your enquiry, by phone or email.`,
+  "Any quote or agreement is between you and them. You're under no obligation to go ahead.",
+  "If you don't hear from them, or you've changed your mind, reply to this email and we'll sort it out.",
+])}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0 4px;border-collapse:collapse;">
+${detailRows([{ label: 'Your reference', valueHtml: reference, mono: true }])}
+</table>
+${signOff()}`,
+      footerHtml: HOMEOWNER_FOOTER,
+    }),
   };
 }
