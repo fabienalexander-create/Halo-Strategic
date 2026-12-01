@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-01: Title, meta description and heading updates on four near-page-one pages
+
+Driven by Search Console data for 30 Aug to 29 Nov 2026 (verified in the live property that day: 29 clicks, about 1,930 impressions, average position 13.2). No body copy, offers or prices changed.
+
+- `/insights/marketing-problem-or-commercial-problem` (229 impressions, position 11.6, 0 clicks): title changed to "Commercial vs Marketing Problem: How to Tell the Difference", meta description rewritten to state the distinction directly, and three H2 headings added over existing paragraphs to match the queries the page is shown for ("commercial vs marketing", "what is a marketing problem"). Edited in `tools/insights-articles.json` and rebuilt with `node tools/build-insights.js`.
+- `/commercial-audit` (position 13.7): title changed to "Commercial Audit: Find the Constraint on Growth | Halo Strategic"; meta and Open Graph descriptions now say what the Audit covers.
+- `/commercial-diagnostic` (position 29.3): title changed to "Commercial Diagnostic for SME Leaders | Halo Strategic", using the "SME leaders" wording already in the page's own FAQ.
+- `/about`: title changed to "Fabien Alexander, Founder | Halo Strategic". This also removes an em dash from a published title.
+
 ## 2026-11-02 — Add homeowner (B2C) solar/battery landing page, draft only
 
 New page at `/get-a-solar-quote`, separate from the existing `/solar-leads` (which stays B2B/installer-facing and is untouched). This one is for UK homeowners to submit a solar/battery enquiry: hero, how-it-works, solar/battery explainers, suitability section, FAQ, qualification form (name, email, mobile, postcode, ownership status, property type, existing solar, interest, timeframe, preferred contact method) and a privacy/consent section that separates "contact me" consent from "share with an installer" consent from the Privacy Policy acceptance — no bundled consent. No invented reviews, testimonials, case studies, named customers or accreditations; the "why homeowners explore this" and FAQ sections explain the process instead. Form captures a generated enquiry ID, submission timestamp, consent version, campaign source/ID and UTM params as hidden fields, ready for a future Make.com integration, but currently only submits to the site's existing Netlify form handling — no data goes to any external service yet. Marked `noindex, nofollow` with a visible "Draft — not yet approved for live traffic" banner; not linked from site navigation. Not to be published or sent live traffic without explicit sign-off.
