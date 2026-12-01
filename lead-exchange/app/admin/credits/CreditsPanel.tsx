@@ -23,6 +23,9 @@ interface PackageRow {
   expires_at: string | null;
   balance_status: 'ACTIVE' | 'USED_UP' | 'REFUND_DUE';
   refund_due_amount: string | null;
+  recorded_as_pre_ledger?: boolean;
+  opening_leads_used?: number;
+  pre_ledger_note?: string | null;
 }
 
 interface RefundRow {
@@ -99,6 +102,7 @@ export default function CreditsPanel() {
         here with the Tide reference. The amount is calculated from the package for you. Packages recorded before the
         credits ledger have no expiry.
       </p>
+      <RecordPackageForm onDone={(msg) => act(async () => undefined, msg)} onError={setError} />
       {!packages ? <p>Loading&hellip;</p> : packages.length === 0 ? <p>No packages recorded.</p> : (
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
@@ -111,7 +115,13 @@ export default function CreditsPanel() {
             <tbody>
               {packages.map((p) => (
                 <tr key={p.buyer_package_id} style={{ borderBottom: '1px solid var(--border)' }}>
-                  <td style={cell}>#{p.buyer_package_id} {p.package_name ?? 'Ad hoc'}<div style={{ color: 'var(--slate)' }}>£{p.amount_paid} for {p.leads_included} (£{p.price_per_credit} each)</div></td>
+                  <td style={cell}>#{p.buyer_package_id} {p.package_name ?? 'Ad hoc'}<div style={{ color: 'var(--slate)' }}>£{p.amount_paid} for {p.leads_included} (£{p.price_per_credit} each)</div>
+                    {p.recorded_as_pre_ledger && (
+                      <div style={{ marginTop: 4, fontSize: '0.8rem', color: 'var(--slate)' }}>
+                        <strong>Pre-ledger</strong> (paid {new Date(p.verified_at).toLocaleDateString('en-GB')}; {p.opening_leads_used} supplied before recording). {p.pre_ledger_note}
+                      </div>
+                    )}
+                  </td>
                   <td style={cell}>{p.company_name}</td>
                   <td style={cell}>
                     <strong>{p.credits_remaining} left</strong>
@@ -268,6 +278,81 @@ function NewRequestForm({ onDone, onError }: { onDone: (id: number) => void; onE
       <label>What the buyer reported <textarea value={reason} onChange={(e) => setReason(e.target.value)} required rows={3} /></label>
       <label>When the buyer reported it <input type="datetime-local" value={reportedAt} onChange={(e) => setReportedAt(e.target.value)} required /></label>
       <button className="btn btn-bronze" type="submit" disabled={busy}>Save request</button>
+    </form>
+  );
+}
+
+interface BuyerOption { id: number; company_name: string }
+
+// Records a package an owner has already verified in Tide. "Paid before 26 November 2026" records it
+// as pre-ledger: no expiry, and leads already supplied by email count against its credits. The
+// server and database enforce the rules; this form only collects the details.
+function RecordPackageForm({ onDone, onError }: { onDone: (msg: string) => void; onError: (m: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [buyers, setBuyers] = useState<BuyerOption[]>([]);
+  const [buyerId, setBuyerId] = useState('');
+  const [amount, setAmount] = useState('');
+  const [leads, setLeads] = useState('');
+  const [leadType, setLeadType] = useState('VERIFIED_ENQUIRY');
+  const [ref, setRef] = useState('');
+  const [paidAt, setPaidAt] = useState('');
+  const [preLedger, setPreLedger] = useState(false);
+  const [verifiedAt, setVerifiedAt] = useState('');
+  const [opening, setOpening] = useState('0');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    fetch(apiPath('/api/admin/buyers?status=ACTIVE')).then((r) => r.json()).then((d) => setBuyers(d.buyers ?? [])).catch(() => setBuyers([]));
+  }, [open]);
+  if (!open) return <p><button type="button" className="btn" onClick={() => setOpen(true)}>Record a package</button></p>;
+  async function submit(e: React.FormEvent) {
+    e.preventDefault(); setBusy(true);
+    try {
+      const data = await post('/api/admin/buyer-packages', {
+        buyer_id: Number(buyerId), amount_paid: Number(amount), leads_included: Number(leads), lead_type: leadType,
+        transaction_reference: ref, paid_at: new Date(paidAt).toISOString(),
+        ...(preLedger ? { recorded_as_pre_ledger: true, verified_at: new Date(verifiedAt).toISOString(), opening_leads_used: Number(opening), pre_ledger_note: note } : {}),
+      });
+      setOpen(false);
+      onDone(`Package #${data.id} recorded${preLedger ? ' as pre-ledger, with no expiry' : `, expires ${new Date(data.expires_at).toLocaleDateString('en-GB')}`}.`);
+    } catch (err) { onError(err instanceof Error ? err.message : String(err)); } finally { setBusy(false); }
+  }
+  return (
+    <form onSubmit={submit} style={{ display: 'grid', gap: 8, maxWidth: 460, margin: '0 0 20px', padding: 16, border: '1px solid var(--border)', borderRadius: 8 }}>
+      <strong>Record a package (owner, after checking the payment in Tide)</strong>
+      <label>Buyer
+        <select value={buyerId} onChange={(e) => setBuyerId(e.target.value)} required>
+          <option value="">Select buyer</option>
+          {buyers.map((b) => <option key={b.id} value={b.id}>{b.company_name}</option>)}
+        </select>
+      </label>
+      <label>Amount paid (£) <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required /></label>
+      <label>Leads included <input inputMode="numeric" value={leads} onChange={(e) => setLeads(e.target.value.replace(/\D/g, ''))} required /></label>
+      <label>Lead type
+        <select value={leadType} onChange={(e) => setLeadType(e.target.value)}>
+          <option value="VERIFIED_ENQUIRY">Verified enquiries</option>
+          <option value="BOOKED_APPOINTMENT">Booked appointments</option>
+        </select>
+      </label>
+      <label>Tide transaction reference <input value={ref} onChange={(e) => setRef(e.target.value)} required /></label>
+      <label>Date paid <input type="date" value={paidAt} onChange={(e) => setPaidAt(e.target.value)} required /></label>
+      <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <input type="checkbox" checked={preLedger} onChange={(e) => setPreLedger(e.target.checked)} style={{ width: 'auto' }} />
+        Paid before 26 November 2026 (pre-ledger: no expiry)
+      </label>
+      {preLedger && (
+        <>
+          <label>Date the payment was verified <input type="date" value={verifiedAt} max="2026-11-25" onChange={(e) => setVerifiedAt(e.target.value)} required /></label>
+          <label>Leads already supplied against it by email <input inputMode="numeric" value={opening} onChange={(e) => setOpening(e.target.value.replace(/\D/g, ''))} required /></label>
+          <label>Note (required) <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Tide payment 7 Nov; two included leads emailed 17 Nov" required /></label>
+        </>
+      )}
+      <p className="form-note" style={{ margin: 0 }}>Check every figure against Tide and your emails first. A recorded package cannot be edited afterwards.</p>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <button className="btn btn-bronze" type="submit" disabled={busy}>Record package</button>
+        <button className="btn" type="button" onClick={() => setOpen(false)}>Cancel</button>
+      </div>
     </form>
   );
 }
