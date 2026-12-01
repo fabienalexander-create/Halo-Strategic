@@ -11,6 +11,9 @@ import { indexablePage } from '../../lib/seo';
 //     established, matching /become-a-buyer. Nothing may imply buyers can purchase roofing
 //     leads now. Change this only when Fabien opens roofing to buyers.
 //   - No historic acquisition costs (cost-per-lead figures), so they cannot be read as prices.
+//   - Founder figures: GBP 102,663.59 and 15,797 leads are two campaigns only (Ads Manager screenshot
+//     in the 2023 Alexander Twelve media deck, no dates or trade shown). Keep them labelled as
+//     historical and not tied to a trade or a number of years unless Fabien confirms it.
 //   - Replacement terms must match the published /lead-replacement-policy: five calendar days
 //     from release of the full lead details (v2026-11-26-v1.1, effective 26 November 2026).
 //   - No em or en dashes (house style).
@@ -156,19 +159,21 @@ export default function RoofingPage() {
           <div className="eyebrow">Why Halo</div>
           <h2 style={h2}>Built on real numbers, not a pitch.</h2>
           <p>
-            Halo&rsquo;s founder ran paid-social lead generation across solar, conservatory roofs,
-            kitchens, double glazing and other home-improvement trades for six years. Real, documented
-            figures from that work (UK market):
+            Halo&rsquo;s founder has run paid-social lead generation for home-improvement businesses,
+            including solar, conservatory roofs, kitchens, windows and roofing. Documented figures from
+            his past campaigns:
           </p>
           <div className="disclaimer-box" style={{ marginTop: 16 }}>
             <ul className="dont-list" style={{ margin: 0 }}>
-              <li>&pound;102,663.59 combined ad spend across home-improvement campaigns</li>
-              <li>15,797 leads generated across those campaigns</li>
+              <li>
+                &pound;102,663.59 in ad spend and 15,797 leads from two of the founder&rsquo;s past
+                paid-social campaigns
+              </li>
             </ul>
           </div>
           <p style={{ marginTop: 16 }}>
-            This is home-improvement lead-generation experience, not a claim of results in roofing
-            specifically.
+            Historical results, not a forecast of Lead Exchange performance, and not a claim of results in
+            roofing specifically.
           </p>
         </div>
       </section>
