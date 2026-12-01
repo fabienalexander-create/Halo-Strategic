@@ -72,6 +72,29 @@ copy a founder reads and trusts, and copy they skim past because it smells like
 every other AI-assisted blog post in their feed, which is the opposite of what
 Halo Strategic and Halo Lead Exchange content is for.
 
+## Rule 3: cite outside sources by name only, never with a hyperlink
+
+Fabien said directly (2026-11-30) that he does not want Insights articles passing SEO
+backlinks to the external sites they cite as evidence. The evidence standard still
+requires every outside figure to trace to a real, named, verified source, but from
+2026-11-30 onward that citation must be plain text, not a link:
+
+- Right: "Belkins' October 2026 survey of 164 B2B professionals found that only 30%
+  of respondents track all 12 pipeline metrics surveyed."
+- Wrong: "a <a href="https://belkins.io/blog/sales-pipeline-statistics">survey</a>
+  found..."
+
+`rel="noopener"` (needed for `target="_blank"` link safety) does nothing to stop a
+link passing SEO value to the linked domain. Every article published before this
+rule linked its outside sources directly; that is the exact thing to stop doing.
+
+This only covers external research/news/government citations. It does not touch
+internal links (other Insights articles, Commercial Diagnostic/Audit/Health Check,
+Lead Exchange pages) or Halo's own owned links elsewhere on the site (LinkedIn,
+Facebook), all of which should keep linking normally. It also does not, on its own,
+authorise retroactively un-linking citations in already-published articles: that is
+a separate decision for Fabien to make.
+
 ## How this fits the editorial pipeline
 
 `docs/SEO_CONTENT_ENGINE.md` already sets the voice bar ("write like a trusted
