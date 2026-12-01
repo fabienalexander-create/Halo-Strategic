@@ -5,7 +5,7 @@
 Driven by Search Console data for 30 Aug to 29 Nov 2026 (verified in the live property that day: 29 clicks, about 1,930 impressions, average position 13.2). No body copy, offers or prices changed.
 
 - `/insights/marketing-problem-or-commercial-problem` (229 impressions, position 11.6, 0 clicks): title changed to "Commercial vs Marketing Problem: How to Tell the Difference", meta description rewritten to state the distinction directly, and three H2 headings added over existing paragraphs to match the queries the page is shown for ("commercial vs marketing", "what is a marketing problem"). Edited in `tools/insights-articles.json` and rebuilt with `node tools/build-insights.js`.
-- `/commercial-audit` (position 13.7): title changed to "Commercial Audit: Find the Constraint on Growth | Halo Strategic"; meta and Open Graph descriptions now say what the Audit covers.
+- `/commercial-audit` (position 13.7): title changed to "Commercial Audit: Find Your Growth Constraint | Halo Strategic"; meta and Open Graph descriptions now say what the Audit covers.
 - `/commercial-diagnostic` (position 29.3): title changed to "Commercial Diagnostic for SME Leaders | Halo Strategic", using the "SME leaders" wording already in the page's own FAQ.
 - `/about`: title changed to "Fabien Alexander, Founder | Halo Strategic". This also removes an em dash from a published title.
 
