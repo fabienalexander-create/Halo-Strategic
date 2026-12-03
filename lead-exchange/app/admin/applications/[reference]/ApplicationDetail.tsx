@@ -133,6 +133,9 @@ export default function ApplicationDetail({ reference }: { reference: string }) 
   const [coveragePostcodes, setCoveragePostcodes] = useState('');
   const [coverageReason, setCoverageReason] = useState('');
   const [coverageConfirmed, setCoverageConfirmed] = useState(false);
+  const [suspendPanelOpen, setSuspendPanelOpen] = useState(false);
+  const [suspendReason, setSuspendReason] = useState('');
+  const [suspendConfirmed, setSuspendConfirmed] = useState(false);
   const [commercials, setCommercials] = useState({
     agreed_price_per_lead: '', agreed_price_per_appointment: '', agreed_currency: 'GBP', exclusivity_arrangement: '',
     agreed_weekly_capacity: '', payment_arrangement_notes: '', agreed_pricing_notes: '',
@@ -248,6 +251,26 @@ export default function ApplicationDetail({ reference }: { reference: string }) 
     if (res.ok) load();
   }
 
+  async function runSuspendAction(action: 'suspend' | 'reactivate') {
+    setActionMessage(null);
+    const res = await fetch(apiPath(`/api/admin/applications/${reference}/suspend`), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, reason: suspendReason || undefined }),
+    });
+    const data = await res.json();
+    if (!res.ok) { setActionMessage(`Error: ${data.error}`); return; }
+    setActionMessage(
+      action === 'suspend'
+        ? 'Buyer is now SUSPENDED. Every signed-in user and unused sign-in link for this buyer has stopped working.'
+        : 'Buyer is now ACTIVE again. Anyone who was signed in before the suspension will need to sign in again.'
+    );
+    setSuspendPanelOpen(false);
+    setSuspendConfirmed(false);
+    setSuspendReason('');
+    load();
+  }
+
   if (error) return <div className="disclaimer-box">{error}</div>;
   if (!buyer) return <p>Loading&hellip;</p>;
 
@@ -256,10 +279,78 @@ export default function ApplicationDetail({ reference }: { reference: string }) 
   return (
     <div>
       <p>
-        <strong>Status:</strong> <span style={{ fontFamily: "'IBM Plex Mono', monospace" }}>{status}</span>
+        <strong>Status:</strong>{' '}
+        <span style={{ fontFamily: "'IBM Plex Mono', monospace", color: status === 'SUSPENDED' ? '#8C4438' : undefined }}>
+          {status}
+        </span>
+        {status === 'SUSPENDED' && buyer.reviewed_by ? (
+          <span style={{ color: 'var(--slate)', fontSize: '0.85rem' }}>
+            {' '}&middot; suspended by {String(buyer.reviewed_by)} on {new Date(String(buyer.reviewed_at)).toLocaleString('en-GB')}
+          </span>
+        ) : null}
       </p>
 
       {actionMessage && <div className="disclaimer-box" style={{ marginBottom: 16 }}>{actionMessage}</div>}
+
+      {(status === 'ACTIVE' || status === 'SUSPENDED') && (
+        <div className="form-card" style={{ marginBottom: 24 }}>
+          <h3 style={{ fontSize: '1rem', marginBottom: 12 }}>Account status</h3>
+          {status === 'ACTIVE' && !suspendPanelOpen && (
+            <>
+              <p className="form-note" style={{ textAlign: 'left', marginBottom: 12 }}>
+                Suspending ends every signed-in session for this buyer immediately and stops any unused sign-in link
+                from working. Use this if a buyer stops paying, breaches terms, or needs to be removed temporarily.
+              </p>
+              <button
+                className="btn"
+                style={{ border: '1px solid #8C4438', color: '#8C4438' }}
+                disabled={me?.role !== 'owner'}
+                onClick={() => setSuspendPanelOpen(true)}
+              >
+                Suspend Buyer
+              </button>
+            </>
+          )}
+          {status === 'ACTIVE' && suspendPanelOpen && (
+            <div>
+              <div className="form-row">
+                <label>Reason for suspension (required)</label>
+                <textarea value={suspendReason} onChange={(e) => setSuspendReason(e.target.value)} />
+              </div>
+              <label style={{ display: 'block', margin: '8px 0 12px' }}>
+                <input type="checkbox" checked={suspendConfirmed} onChange={(e) => setSuspendConfirmed(e.target.checked)} />{' '}
+                I confirm I want to suspend {String(buyer.company_name)}. Every signed-in user will be signed out immediately.
+              </label>
+              <button
+                className="btn"
+                style={{ border: '1px solid #8C4438', color: '#8C4438' }}
+                disabled={!suspendConfirmed || suspendReason.trim().length === 0}
+                onClick={() => runSuspendAction('suspend')}
+              >
+                Confirm Suspension
+              </button>{' '}
+              <button
+                className="btn"
+                style={{ border: '1px solid var(--border)' }}
+                onClick={() => { setSuspendPanelOpen(false); setSuspendConfirmed(false); setSuspendReason(''); }}
+              >
+                Cancel
+              </button>
+            </div>
+          )}
+          {status === 'SUSPENDED' && (
+            <>
+              <p className="form-note" style={{ textAlign: 'left', marginBottom: 12 }}>
+                Reactivating lets {String(buyer.company_name)} sign in again, but does not restore sessions or
+                sign-in links issued before the suspension &mdash; everyone will need a fresh sign-in link.
+              </p>
+              <button className="btn btn-bronze" disabled={me?.role !== 'owner'} onClick={() => runSuspendAction('reactivate')}>
+                Reactivate Buyer
+              </button>
+            </>
+          )}
+        </div>
+      )}
 
       {(status === 'PENDING_REVIEW' || status === 'NEEDS_MORE_INFO') && (
         <div className="form-card" style={{ marginBottom: 24 }}>
