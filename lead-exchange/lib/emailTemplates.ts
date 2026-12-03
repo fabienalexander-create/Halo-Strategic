@@ -748,3 +748,35 @@ ${signOff()}`,
     }),
   };
 }
+
+// Buyer dashboard sign-in link (stage 1, 2026-12-03). Sent only to a buyer user Fabien has added,
+// for an ACTIVE buyer. The link is single use and expires after 15 minutes.
+export function buyerSignInEmail(params: { firstName: string; signInUrl: string; minutes: number }): EmailContent {
+  const name = escapeHtml(params.firstName);
+  return {
+    subject: 'Your Halo Lead Exchange sign-in link',
+    text: `Hi ${params.firstName},
+
+Use this link to sign in to your Halo Lead Exchange account:
+
+${params.signInUrl}
+
+The link works once and expires in ${params.minutes} minutes.
+
+If you didn't ask to sign in, you can ignore this email. Nobody can sign in without the link.
+
+Kind regards,
+Halo Strategic`,
+    html: leadEmailLayout({
+      title: 'Your Halo Lead Exchange sign-in link',
+      preheader: `Your sign-in link. It works once and expires in ${params.minutes} minutes.`,
+      eyebrow: 'Sign in',
+      headline: 'Your sign-in link',
+      bodyHtml: `${paragraph(`Hi ${name},`)}
+${paragraph('Use the button below to sign in to your Halo Lead Exchange account.')}
+${primaryButton(params.signInUrl, 'Sign in')}
+${smallNote(`The link works once and expires in ${params.minutes} minutes. If you didn't ask to sign in, you can ignore this email. Nobody can sign in without the link.`)}
+${signOff()}`,
+    }),
+  };
+}
