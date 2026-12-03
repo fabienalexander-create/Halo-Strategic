@@ -24,8 +24,9 @@ vi.mock('@netlify/database', () => ({ getDatabase: () => holder.db }));
 
 // Every buyer data route. A new /api/buyer route must be added here (and so to the cross-buyer
 // and no-store tests) or the "route list" test fails.
-const READ_ROUTES = ['/api/buyer/me', '/api/buyer/balance', '/api/buyer/leads', '/api/buyer/transactions'] as const;
-const NON_DATA_ROUTES = ['/api/buyer/sign-in/request', '/api/buyer/sign-in/verify', '/api/buyer/sign-out'];
+const READ_ROUTES = ['/api/buyer/me', '/api/buyer/balance', '/api/buyer/leads', '/api/buyer/transactions', '/api/buyer/offers'] as const;
+// Actions, covered by their own tests (stage 1 sign-in; stage 3 offers in buyerOffers.integration.test.ts).
+const NON_DATA_ROUTES = ['/api/buyer/sign-in/request', '/api/buyer/sign-in/verify', '/api/buyer/sign-out', '/api/buyer/offers/[id]/unlock', '/api/buyer/offers/[id]/decline'];
 
 describe.skipIf(!adminUrl)('buyer dashboard stage 2, read-only (real Postgres)', () => {
   const dbName = `lx_test_${Date.now()}_buyerdash`;
@@ -159,6 +160,10 @@ describe.skipIf(!adminUrl)('buyer dashboard stage 2, read-only (real Postgres)',
 
     snapshot = await moneyTables();
     await pool.query(readFileSync(join(migrationsDir, MIGRATION), 'utf8'));
+    // Later migrations too, so the routes run against the schema they will meet in production.
+    for (const f of readdirSync(migrationsDir).filter((n) => n.endsWith('.sql') && n > MIGRATION).sort()) {
+      await pool.query(readFileSync(join(migrationsDir, f), 'utf8'));
+    }
 
     const { createBuyerSessionToken } = await import('./buyerSession');
     for (const [key, buyer, email] of [['A', buyerA, 'alice@example.test'], ['B', buyerB, 'bob@example.test']] as const) {
@@ -176,7 +181,13 @@ describe.skipIf(!adminUrl)('buyer dashboard stage 2, read-only (real Postgres)',
   });
 
   it('the migration is additive: every ledger row is unchanged', async () => {
-    expect(await moneyTables()).toEqual(snapshot);
+    // Compared on the columns that existed before (later migrations add columns of their own).
+    const now = await moneyTables();
+    for (const [table, rows] of Object.entries(snapshot)) {
+      const keys = rows.length ? Object.keys(rows[0]) : [];
+      const projected = (now as Record<string, Record<string, unknown>[]>)[table].map((r) => Object.fromEntries(keys.map((k) => [k, r[k]])));
+      expect({ table, rows: projected }).toEqual({ table, rows });
+    }
   });
 
   describe('transaction history reconciles with the ledger', () => {
