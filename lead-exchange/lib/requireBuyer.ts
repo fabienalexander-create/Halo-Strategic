@@ -1,6 +1,6 @@
 import { getDatabase } from '@netlify/database';
 import { NextRequest, NextResponse } from 'next/server';
-import { getBuyerSession, BuyerSessionPayload } from './buyerSession';
+import { buyerJson, getBuyerSession, BuyerSessionPayload } from './buyerSession';
 
 export interface BuyerContext {
   session: BuyerSessionPayload;
@@ -16,8 +16,15 @@ export interface BuyerContext {
  * out since (session_version). Database errors fail closed.
  */
 export async function requireBuyer(req: NextRequest): Promise<{ ctx: BuyerContext } | { response: NextResponse }> {
-  const session = getBuyerSession(req);
-  const unauthenticated = { response: NextResponse.json({ error: 'Not signed in.' }, { status: 401 }) };
+  let session: BuyerSessionPayload | null;
+  try {
+    session = getBuyerSession(req);
+  } catch (err) {
+    // BUYER_SESSION_SECRET missing or equal to the admin secret: fail closed, clearly.
+    console.error('Buyer sign-in is not configured', err);
+    return { response: buyerJson({ error: 'Sign-in is unavailable right now.' }, { status: 503 }) };
+  }
+  const unauthenticated = { response: buyerJson({ error: 'Not signed in.' }, { status: 401 }) };
   if (!session) return unauthenticated;
 
   let rows: Array<Record<string, unknown>>;
@@ -31,7 +38,7 @@ export async function requireBuyer(req: NextRequest): Promise<{ ctx: BuyerContex
     `;
   } catch (err) {
     console.error('Buyer session revalidation failed', err);
-    return { response: NextResponse.json({ error: 'Unable to verify your access.' }, { status: 503 }) };
+    return { response: buyerJson({ error: 'Unable to verify your access.' }, { status: 503 }) };
   }
   const live = rows[0];
   if (

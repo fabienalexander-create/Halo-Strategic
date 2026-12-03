@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'crypto';
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { BASE_PATH } from './basePath';
 
 // Buyer dashboard sessions (stage 1, 2026-12-03). The same signed-cookie design as the admin
@@ -115,4 +115,21 @@ export function isSameOriginRequest(req: NextRequest): boolean {
   allowed.add('https://halostrategic.com');
   allowed.add('https://www.halostrategic.com');
   return allowed.has(origin);
+}
+
+/**
+ * True only when buyer sign-in can work: the buyer secret is set and differs from the admin one.
+ * Checked before any sign-in link is created or used, so a missing setting never emails links
+ * that can't work or burns a link it can't honour.
+ */
+export function buyerSignInConfigured(): boolean {
+  const secret = process.env.BUYER_SESSION_SECRET;
+  return !!secret && secret !== process.env.ADMIN_SESSION_SECRET;
+}
+
+/** Every buyer response: never cached by a browser, Netlify's CDN or anything in between. */
+export const BUYER_NO_STORE_HEADERS = { 'Cache-Control': 'no-store, private' };
+
+export function buyerJson(body: unknown, init: { status?: number } = {}): NextResponse {
+  return NextResponse.json(body, { status: init.status ?? 200, headers: BUYER_NO_STORE_HEADERS });
 }

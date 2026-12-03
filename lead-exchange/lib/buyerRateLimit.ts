@@ -18,3 +18,20 @@ export function signInIpLimited(ip: string): boolean {
 export function resetSignInRateLimitForTests(): void {
   attempts.clear();
 }
+
+// Every sign-in link request takes at least this long to answer, whatever happened, so the time
+// taken can't reveal whether an email has an account (security review fix 2).
+let minResponseMs = 1500;
+
+export function signInMinResponseMs(): number {
+  return minResponseMs;
+}
+
+export function setSignInMinResponseMsForTests(ms: number): void {
+  minResponseMs = ms;
+}
+
+export async function padToMinimum(startedAt: number): Promise<void> {
+  const wait = minResponseMs - (Date.now() - startedAt);
+  if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+}

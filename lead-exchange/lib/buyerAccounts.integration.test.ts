@@ -14,6 +14,7 @@ const isLocal = !!adminUrl && ['localhost', '127.0.0.1', '::1'].includes(new URL
 const require = createRequire(import.meta.url);
 const migrationsDir = join(__dirname, '..', 'netlify', 'database', 'migrations');
 const MIGRATION = '20261203100000_buyer_accounts.sql';
+const STAGE1_MIGRATIONS = [MIGRATION, '20261203100100_buyer_accounts_end_sessions_on_suspension.sql'];
 const rollbackSql = () =>
   readFileSync(join(__dirname, '..', 'docs', 'BUYER_ACCOUNTS_ROLLBACK.md'), 'utf8')
     .split('<!-- rollback-sql:start -->')[1].split('<!-- rollback-sql:end -->')[0].replace(/```sql|```/g, '');
@@ -129,7 +130,7 @@ describe.skipIf(!adminUrl)('buyer accounts and sign-in (real Postgres)', () => {
       industries: await q(`SELECT * FROM industries ORDER BY id`),
       audit_log: await q(`SELECT * FROM audit_log ORDER BY id`),
     };
-    await pool.query(readFileSync(join(migrationsDir, MIGRATION), 'utf8'));
+    for (const f of STAGE1_MIGRATIONS) await pool.query(readFileSync(join(migrationsDir, f), 'utf8'));
   });
 
   afterAll(async () => {
@@ -144,8 +145,9 @@ describe.skipIf(!adminUrl)('buyer accounts and sign-in (real Postgres)', () => {
     holder.role = 'owner';
     holder.sent = [];
     holder.failSend = false;
-    const { resetSignInRateLimitForTests } = await import('./buyerRateLimit');
+    const { resetSignInRateLimitForTests, setSignInMinResponseMsForTests } = await import('./buyerRateLimit');
     resetSignInRateLimitForTests();
+    setSignInMinResponseMsForTests(0); // the padding itself is tested on its own below
     // Each test starts outside the previous tests' 15-minute per-email window (the limit itself is
     // tested on its own below). Links keep their 15-minute lifetime relative to their creation.
     if ((await one(`SELECT to_regclass('buyer_login_tokens') AS t`)).t) {
@@ -299,15 +301,30 @@ describe.skipIf(!adminUrl)('buyer accounts and sign-in (real Postgres)', () => {
       expect(await one(`SELECT action FROM audit_log WHERE entity_id = $1 ORDER BY id DESC LIMIT 1`, [id])).toEqual({ action: 'BUYER_USER_DISABLED' });
     });
 
-    it('ends when the buyer is suspended, and comes back only if the buyer is reactivated', async () => {
+    it('suspension ends every session and unused link; reactivating does NOT bring old sessions back (fix 1)', async () => {
       const cookie = await signInAs('bob@example.test');
+      await requestLink('bob@example.test');
+      const pendingToken = lastToken();
       await q(`UPDATE buyers SET application_status = 'SUSPENDED' WHERE id = $1`, [buyerB]);
       expect((await me(cookie)).status).toBe(401);
       holder.sent = [];
       await requestLink('bob@example.test');
       expect(holder.sent).toHaveLength(0);
       await q(`UPDATE buyers SET application_status = 'ACTIVE' WHERE id = $1`, [buyerB]);
-      expect((await me(cookie)).status).toBe(200);
+      expect((await me(cookie)).status).toBe(401); // the old session stays dead
+      expect((await verify(pendingToken)).status).toBe(401); // the link issued before suspension too
+      const fresh = await signInAs('bob@example.test');
+      expect((await me(fresh)).status).toBe(200);
+    });
+
+    it('a status change that is not a suspension leaves sessions alone, and other buyers are untouched', async () => {
+      const bob = await signInAs('bob@example.test');
+      const alice = await signInAs('alice@example.test');
+      await q(`UPDATE buyers SET agreed_weekly_capacity = 12 WHERE id = $1`, [buyerB]); // no status change
+      expect((await me(bob)).status).toBe(200);
+      await q(`UPDATE buyers SET application_status = 'SUSPENDED' WHERE id = $1`, [buyerB]);
+      expect((await me(alice)).status).toBe(200); // Alpha's user unaffected by Bravo's suspension
+      await q(`UPDATE buyers SET application_status = 'ACTIVE' WHERE id = $1`, [buyerB]);
     });
 
     it('sign-out ends every session for that user, and an old cookie cannot sign out a newer one', async () => {
@@ -372,17 +389,85 @@ describe.skipIf(!adminUrl)('buyer accounts and sign-in (real Postgres)', () => {
     });
   });
 
+  describe('security review fixes 2 to 4', () => {
+    it('every sign-in request takes at least the minimum time, for real and unknown emails alike (fix 2)', async () => {
+      const { setSignInMinResponseMsForTests } = await import('./buyerRateLimit');
+      setSignInMinResponseMsForTests(300);
+      for (const email of ['alice@example.test', 'nobody-timing@example.test']) {
+        const t0 = Date.now();
+        await requestLink(email);
+        expect(Date.now() - t0).toBeGreaterThanOrEqual(295);
+      }
+    });
+
+    it('with no buyer secret: no link is created or emailed, the response is unchanged, and an existing link is not burnt (fix 3)', async () => {
+      await requestLink('alice@example.test');
+      const unusedToken = lastToken();
+      const tokensBefore = (await one(`SELECT count(*)::int AS n FROM buyer_login_tokens`)).n;
+      const normal = await requestLink('nobody3@example.test');
+      const saved = process.env.BUYER_SESSION_SECRET;
+      delete process.env.BUYER_SESSION_SECRET;
+      try {
+        holder.sent = [];
+        const r = await requestLink('alice@example.test');
+        expect(r).toEqual(normal);
+        expect(holder.sent).toHaveLength(0);
+        expect((await one(`SELECT count(*)::int AS n FROM buyer_login_tokens`)).n).toBe(tokensBefore);
+        expect((await verify(unusedToken)).status).toBe(503);
+        expect((await me('anything.here')).status).toBe(503);
+        const { POST } = await import('../app/api/buyer/sign-out/route');
+        const out = await POST(req('/api/buyer/sign-out', { cookie: 'anything.here' }));
+        expect(out.cookies.get('halo_buyer_session')?.value).toBe('');
+      } finally {
+        process.env.BUYER_SESSION_SECRET = saved;
+      }
+      expect((await verify(unusedToken)).status).toBe(200); // still usable once configured
+    });
+
+    it('with the buyer secret equal to the admin secret: treated as not configured (fix 3)', async () => {
+      const saved = process.env.BUYER_SESSION_SECRET;
+      process.env.BUYER_SESSION_SECRET = process.env.ADMIN_SESSION_SECRET;
+      try {
+        holder.sent = [];
+        await requestLink('alice@example.test');
+        expect(holder.sent).toHaveLength(0);
+      } finally {
+        process.env.BUYER_SESSION_SECRET = saved;
+      }
+    });
+
+    it('every buyer response forbids caching, including errors (fix 4)', async () => {
+      const cookie = await signInAs('alice@example.test');
+      const { POST: requestPost } = await import('../app/api/buyer/sign-in/request/route');
+      const { POST: verifyPost } = await import('../app/api/buyer/sign-in/verify/route');
+      const { POST: signOutPost } = await import('../app/api/buyer/sign-out/route');
+      const { GET: meGet } = await import('../app/api/buyer/me/route');
+      const responses = [
+        await requestPost(req('/api/buyer/sign-in/request', { body: { email: 'alice@example.test' } })),
+        await requestPost(req('/api/buyer/sign-in/request', { body: { email: 'x@example.test' }, origin: 'https://evil.example' })),
+        await verifyPost(req('/api/buyer/sign-in/verify', { body: { token: 'nope' } })),
+        await meGet(req('/api/buyer/me', { method: 'GET', cookie })),
+        await meGet(req('/api/buyer/me', { method: 'GET' })),
+        await signOutPost(req('/api/buyer/sign-out', { cookie })),
+      ];
+      for (const r of responses) expect(r.headers.get('cache-control')).toBe('no-store, private');
+    });
+  });
+
   it('the documented rollback removes both tables, keeps a backup with no usable links, and leaves everything else intact', async () => {
     const usersBefore = (await one(`SELECT count(*)::int AS n FROM buyer_users`)).n;
     await pool.query(rollbackSql());
     expect((await one(`SELECT to_regclass('buyer_users') AS t`)).t).toBeNull();
     expect((await one(`SELECT to_regclass('buyer_login_tokens') AS t`)).t).toBeNull();
+    expect((await one(`SELECT count(*)::int AS n FROM pg_trigger WHERE tgname = 'buyers_end_buyer_user_sessions'`)).n).toBe(0);
+    await q(`UPDATE buyers SET application_status = 'SUSPENDED' WHERE id = $1`, [buyerA]); // buyers still updatable without the trigger
+    await q(`UPDATE buyers SET application_status = 'ACTIVE' WHERE id = $1`, [buyerA]);
     expect((await one(`SELECT count(*)::int AS n FROM buyer_users_backup`)).n).toBe(usersBefore);
     const cols = (await q(`SELECT column_name FROM information_schema.columns WHERE table_name = 'buyer_login_tokens_backup'`)).map((r: { column_name: string }) => r.column_name);
     expect(cols).not.toContain('token_hash');
     expect(await q(`SELECT * FROM industries ORDER BY id`)).toEqual(snapshot.industries);
-    // Re-applying the migration works after a rollback.
-    await pool.query(readFileSync(join(migrationsDir, MIGRATION), 'utf8'));
+    // Re-applying the migrations works after a rollback.
+    for (const f of STAGE1_MIGRATIONS) await pool.query(readFileSync(join(migrationsDir, f), 'utf8'));
     expect((await one(`SELECT count(*)::int AS n FROM buyer_users`)).n).toBe(0);
   });
 });
