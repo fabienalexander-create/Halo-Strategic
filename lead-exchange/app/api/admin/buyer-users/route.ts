@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
       RETURNING id, buyer_id, email, full_name
     `;
     if (inserted.length === 0) {
-      return NextResponse.json({ error: 'That email already has an account (it may be disabled). Each email can sign in for one buyer only.' }, { status: 409 });
+      return NextResponse.json({ error: 'That email already has an account. If it is disabled, use Enable on their row instead of adding them again. Each email can sign in for one buyer only.' }, { status: 409 });
     }
     const user = inserted[0];
     await db.sql`
