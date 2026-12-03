@@ -18,13 +18,17 @@ export async function GET(req: NextRequest) {
     const db = getDatabase();
     const packages = buyerId
       ? await db.sql`
-          SELECT pb.*, b.company_name, pd.name AS package_name
+          SELECT pb.*, b.company_name, pd.name AS package_name,
+                 bp.recorded_as_pre_ledger, bp.opening_leads_used, bp.pre_ledger_note
           FROM package_balances pb JOIN buyers b ON b.id = pb.buyer_id
+          JOIN buyer_packages bp ON bp.id = pb.buyer_package_id
           LEFT JOIN package_definitions pd ON pd.id = pb.package_definition_id
           WHERE pb.buyer_id = ${buyerId} ORDER BY pb.verified_at DESC`
       : await db.sql`
-          SELECT pb.*, b.company_name, pd.name AS package_name
+          SELECT pb.*, b.company_name, pd.name AS package_name,
+                 bp.recorded_as_pre_ledger, bp.opening_leads_used, bp.pre_ledger_note
           FROM package_balances pb JOIN buyers b ON b.id = pb.buyer_id
+          JOIN buyer_packages bp ON bp.id = pb.buyer_package_id
           LEFT JOIN package_definitions pd ON pd.id = pb.package_definition_id
           ORDER BY (pb.balance_status = 'REFUND_DUE') DESC, pb.verified_at DESC`;
     const refunds = await db.sql`

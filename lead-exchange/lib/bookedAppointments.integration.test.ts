@@ -179,8 +179,12 @@ describe.skipIf(!adminUrl)('booked appointments (real Postgres)', () => {
       snapshot[t] = await q(`SELECT * FROM ${t} ORDER BY id`);
     }
 
-    // 3. The migration under test.
+    // 3. The migration under test, then any later migrations (the application code always runs
+    //    against the full schema).
     await pool.query(readFileSync(join(migrationsDir, APPTS), 'utf8'));
+    for (const f of readdirSync(migrationsDir).filter((n) => n.endsWith('.sql') && n > APPTS).sort()) {
+      await pool.query(readFileSync(join(migrationsDir, f), 'utf8'));
+    }
     await q(`UPDATE buyers SET agreed_price_per_appointment = 125 WHERE id IN ($1, $2)`, [sharedBuyer, exclusiveBuyer]);
     await q(`INSERT INTO admin_users (email, password_hash, role) VALUES ($1, 'not-a-real-hash', 'owner') ON CONFLICT (email) DO NOTHING`, [ADMIN]);
   });
