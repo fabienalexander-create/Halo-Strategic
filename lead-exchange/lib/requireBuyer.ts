@@ -1,3 +1,4 @@
+import './dbNoStore'; // every access check reads the live row, never a cached one
 import { getDatabase } from '@netlify/database';
 import { NextRequest, NextResponse } from 'next/server';
 import { buyerJson, getBuyerSession, BuyerSessionPayload } from './buyerSession';
