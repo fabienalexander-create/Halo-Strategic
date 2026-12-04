@@ -330,6 +330,21 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         await client.query('ROLLBACK');
         return NextResponse.json({ error: 'This lead already has a live allocation -- cannot claim it exclusively.' }, { status: 409 });
       }
+      // The reverse case (2026-12-03): a shared allocation while another buyer holds the lead
+      // exclusively. Checked here under the same lead lock for a clear message; the database
+      // refuses it too (trg_lead_allocations_a_exclusive_lock).
+      if (allocationType === 'SHARED') {
+        const heldExclusively = await client.query(
+          `SELECT 1 FROM lead_allocations
+            WHERE lead_id = $1 AND allocation_type = 'EXCLUSIVE_WINDOW' AND status IN ('OFFERED', 'ACCEPTED', 'PURCHASED')
+              AND NOT (status = 'OFFERED' AND reservation_expires_at IS NOT NULL AND reservation_expires_at <= now())`,
+          [leadId]
+        );
+        if (heldExclusively.rows.length > 0) {
+          await client.query('ROLLBACK');
+          return NextResponse.json({ error: 'Another buyer holds this lead exclusively, so it cannot also be allocated as shared.' }, { status: 409 });
+        }
+      }
 
       const inserted = await client.query(
         `INSERT INTO lead_allocations (

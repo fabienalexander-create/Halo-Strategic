@@ -5,8 +5,8 @@ import { join } from 'node:path';
 
 // Proves, against a real local Postgres, that the corrected uq_lead_allocations_live_per_lead
 // index actually does what it's meant to: still refuses two live EXCLUSIVE_WINDOW allocations for
-// the same lead (the original guarantee, unchanged), but now allows a SHARED allocation to coexist
-// with an existing one of either type -- this is a real database constraint, not just app logic,
+// the same lead (the original guarantee, unchanged), and allows SHARED allocations to coexist with
+// each other (a SHARED next to a live EXCLUSIVE_WINDOW is refused since 2026-12-03) -- this is a real database constraint, not just app logic,
 // so it has to be proven at the database layer, not only mocked.
 const adminUrl = process.env.TEST_PG_ADMIN_URL;
 const isLocal = !!adminUrl && ['localhost', '127.0.0.1', '::1'].includes(new URL(adminUrl).hostname);
@@ -112,7 +112,7 @@ describe.skipIf(!adminUrl)('shared lead allocation', () => {
     ).rejects.toThrow(/already has another live allocation; cannot claim it exclusively/);
   });
 
-  it('allows a SHARED allocation to coexist with an existing EXCLUSIVE_WINDOW allocation for the same lead', async () => {
+  it('refuses a SHARED allocation next to a live EXCLUSIVE_WINDOW allocation (Fabien, 2026-12-03; reverses the 2026-11-17 rule)', async () => {
     const { leadId, confirmationId } = await makeLeadAndConfirmation(jamesId, 'We Fix Roofs Limited');
 
     await db.query(`
@@ -131,11 +131,10 @@ describe.skipIf(!adminUrl)('shared lead allocation', () => {
         INSERT INTO lead_allocations (lead_id, buyer_id, allocation_type, allocation_sequence, status, agreed_price, homeowner_confirmation_id)
         VALUES ($1, $2, 'SHARED', NULL, 'PURCHASED', 65, $3)
       `, [leadId, russellId, russellConfirmation.rows[0].id])
-    ).resolves.toBeDefined();
+    ).rejects.toThrow(/held exclusively by another buyer/);
 
     const live = await db.query(`SELECT buyer_id, allocation_type FROM lead_allocations WHERE lead_id = $1 ORDER BY id`, [leadId]);
-    expect(live.rows).toHaveLength(2);
-    expect(live.rows.map((r: { allocation_type: string }) => r.allocation_type)).toEqual(['EXCLUSIVE_WINDOW', 'SHARED']);
+    expect(live.rows.map((r: { allocation_type: string }) => r.allocation_type)).toEqual(['EXCLUSIVE_WINDOW']);
   });
 
   it('two SHARED allocations for the same lead, for two different buyers, both succeed', async () => {

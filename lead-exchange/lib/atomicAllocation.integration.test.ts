@@ -156,7 +156,7 @@ describe.skipIf(!adminUrl)('allocation is all-or-nothing (real Postgres, real ro
     expect(sendLeadDeliveryEmailMock.mock.calls.filter((c) => c[1].emailType === 'LEAD_OFFER')).toHaveLength(1);
   });
 
-  it('racing an exclusive and a shared sale never leaves the exclusive buyer sharing with an earlier sale', async () => {
+  it('racing an exclusive and a shared sale: exactly one wins, never both', async () => {
     for (let round = 0; round < 5; round++) {
       const leadId = await newLead();
       const [jamesConf, russellConf] = [await confirm(leadId, jamesId), await confirm(leadId, russellId)];
@@ -165,11 +165,13 @@ describe.skipIf(!adminUrl)('allocation is all-or-nothing (real Postgres, real ro
         allocate(leadId, { buyer_id: russellId, homeowner_confirmation_id: russellConf }),
       ]);
 
-      expect(r.status).toBe(200); // shared may always stack (unchanged rule, 2026-11-17)
+      // Fabien, 2026-12-03: a lead held exclusively is never also sold shared (this reverses the
+      // 2026-11-17 "shared may always stack" rule). Racing, exactly one of the two sales wins.
+      expect([j.status, r.status].filter((x) => x === 200)).toHaveLength(1);
       const s = await state(leadId);
       if (j.status === 200) {
-        // Exclusive won the lock: it must be the first sale on the lead.
-        expect(s.allocations[0]).toMatchObject({ buyer_id: jamesId, allocation_type: 'EXCLUSIVE_WINDOW' });
+        expect(r.status).toBe(409);
+        expect(s.allocations.map((a: { buyer_id: number; allocation_type: string }) => [a.buyer_id, a.allocation_type])).toEqual([[jamesId, 'EXCLUSIVE_WINDOW']]);
       } else {
         expect(j.status).toBe(409);
         expect(s.allocations.map((a: { buyer_id: number }) => a.buyer_id)).toEqual([russellId]);
