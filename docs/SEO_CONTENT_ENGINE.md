@@ -32,6 +32,23 @@ This is a volume change only. Nothing else about the pipeline moved:
 - Publishing stays PR-approval-only: more articles means more pull requests waiting for Fabien's review, never more automatic publishing. The "merging is the approval" rule applies identically to every one of the four articles on a high-output day.
 - The designated high-output day is named explicitly in the scheduled task's own prompt (currently just Wednesday) and is only ever changed there, on Fabien's direct instruction. Fabien may add a second high-output day later once satisfied with quality and PR review load; that would raise the weekly total to roughly 18 (two high-output days, one normal-day article count unchanged).
 
+## Topic focus, 2026-12-02
+
+Fabien approved two topic clusters on 2026-12-02, one per business, so each brand builds topical authority without the two mixing. The scheduled task's instructions were updated the same day to match. The schedule, volume model, evidence rules, brand separation and PR approval process are unchanged.
+
+- **Cluster A, Halo Strategic (morning run):** commercial diagnostics; commercial audits; commercial growth constraints and commercial performance, including commercial problems versus marketing problems.
+- **Cluster B, Lead Exchange (afternoon run):** pay-per-lead for trades; roofing leads; solar and battery leads; exclusive homeowner enquiries and lead quality. Trades are limited to roofing and solar and battery, both live categories, plus trade-agnostic articles for UK firms that buy homeowner enquiries.
+
+What changed in practice:
+
+- The afternoon run no longer rotates through 18 trades. Most of the 8 Lead Exchange articles published before this date covered categories that are not live (insulation, heat pumps, EV chargers, kitchens, windows and doors, damp proofing), and none covered roofing or solar.
+- Lead generation economics moves from the Halo Strategic pillar list to Cluster B, so the two businesses do not compete for the same keywords.
+- Repetition is now avoided by primary keyword and angle within a cluster (14-day window), not by rotating pillars or trades. A slot with no fresh, evidence-backed angle is skipped, never filled from outside the cluster.
+- Every roofing article links to /leads-exchange/roofing and every solar or battery article to /leads-exchange/solar-battery. Trade-agnostic articles link to both.
+- Choice of keywords draws on Search Console data for 30 Aug to 29 Nov 2026. No article targets a primary keyword an existing page already holds; it supports that page instead.
+
+The pillar and taxonomy material further down this document stays as the record of earlier decisions. Where it conflicts with this section, this section applies until Fabien changes it.
+
 ## Objective
 
 Turn Halo Strategic into the leading commercial growth resource for founder-led businesses. Not traffic for its own sake — the goal is to attract business owners already experiencing commercial growth problems and position Halo as the consultancy they trust before they ever book a call. Every article should increase topical authority, commercial credibility, organic traffic, founder trust, and Commercial Diagnostic enquiries, in that order of importance.
@@ -48,7 +65,9 @@ Every article reinforces Halo's founding belief: most businesses don't have a ma
 
 ## Tone
 
-Write like a trusted commercial adviser, not an SEO writer, not ChatGPT, not a generic agency. Use evidence, frameworks, observations, practical examples, strategic thinking. Avoid hype, buzzwords, fake urgency, clickbait, AI clichés. This is not a new rule — it's the same voice check already running on every page (see [[feedback_halo_voice_check]]).
+Write like a trusted commercial adviser, not an SEO writer, not ChatGPT, not a generic agency. Use evidence, frameworks, observations, practical examples, strategic thinking. Avoid hype, buzzwords, fake urgency, clickbait, AI clichés. This is not a new rule: it's the same voice check already running on every page (see [[feedback_halo_voice_check]]).
+
+**No em dashes or en dashes anywhere, in anything published** (Fabien, 2026-11-27, elevated from a line item to its own rule after an em dash turned up in an already-published meta description). Use a comma, a period, or a colon instead, and a plain hyphen for genuine ranges and compounds. This is the single most recognisable "an LLM wrote this" tell, and it is checked mechanically: `node tools/build-insights.js` now fails the build if either character appears anywhere in `tools/insights-articles.json`. The fuller house-style rule, including the broader "does this read as AI-generated" checklist (AI-sounding openers, empty corporate language, padding, over-hedging, suspiciously even paragraph rhythm), lives in `.claude/skills/halo-house-style/SKILL.md`. Read it before drafting or editing anything that will be published, the same way this document already gets read every run.
 
 ## Cadence: 2–3 articles a week, evidence-gated — not daily
 
@@ -82,6 +101,8 @@ Before drafting the next article, check the current category distribution and fa
 ## SEO standards
 
 Every article: unique title, meta description, H1, H2 structure, internal links (Commercial Diagnostic, Commercial Audit, About, Contact, plus 2–5 related Insights articles), a soft CTA (never a hard sell — the existing pattern already in every published article, e.g. "If that gap sounds familiar, a Commercial Diagnostic is a free, 45-minute way to find out where it actually sits in your business," is the template to keep reusing). FAQ sections are a new addition this document introduces — use the existing `.faq details/summary` CSS pattern already built into `tools/insights-article-template.html` (shared with Commercial Audit's FAQ) rather than inventing new markup. Article/FAQPage JSON-LD schema per Insights article remains an open, not-yet-decided item (see Pending Decisions in docs/ARCHITECTURAL_DECISIONS.md) — do not add schema markup speculatively without a separate decision to do so.
+
+**No external backlinks in source citations (Fabien, 2026-11-30).** The evidence rule above ("outside figures only from real, named, verified sources") requires naming an outside source in the body text. It does not require, and from 2026-11-30 onward must not, hyperlink to that source's site: do not wrap a citation in `<a href="https://...">`. Cite it by name only ("Belkins' October 2026 survey found...", "a Gartner press release reported..."), with the source name and finding in plain text. Every prior article hyperlinked its outside sources directly, and `rel="noopener"` alone does not stop that link passing SEO value to the external domain, which is the exact outcome Fabien does not want. This rule covers external research/news/government citations only; it does not apply to Halo's own owned links elsewhere on the site (LinkedIn, Facebook, or any halostrategic.com/leads-exchange internal link), none of which need changing. It does not retroactively change the ~148 external citation links already live across the 59 previously-published articles pending a separate decision on whether and how to unwind those.
 
 ## Workflow (current, as of 2026-11-26)
 

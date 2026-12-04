@@ -52,6 +52,26 @@ export default function AdminHomePage() {
           </Link>
         </p>
         <p style={{ marginTop: 12 }}>
+          <Link href="/admin/credits" className="btn btn-bronze">
+            Credits &amp; Replacements
+          </Link>
+        </p>
+        <p style={{ marginTop: 12 }}>
+          <Link href="/admin/appointments" className="btn btn-bronze">
+            Booked Appointments
+          </Link>
+        </p>
+        <p style={{ marginTop: 12 }}>
+          <Link href="/admin/buyer-users" className="btn btn-bronze">
+            Buyer Dashboard Access
+          </Link>
+        </p>
+        <p style={{ marginTop: 12 }}>
+          <Link href="/admin/credit-offers" className="btn btn-bronze">
+            Dashboard Offers
+          </Link>
+        </p>
+        <p style={{ marginTop: 12 }}>
           <Link href="/admin/buyers/new" className="btn btn-bronze">
             Add Buyer Directly
           </Link>
