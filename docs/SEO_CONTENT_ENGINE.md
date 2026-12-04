@@ -15,6 +15,23 @@ The evidence discipline is unchanged in substance: never invent statistics, clie
 
 Lead Guides (`/lead-guides/`) stopped receiving new guides on 2026-11-24. Its existing approved backlog finishes publishing via its own daily task, then that task is disabled. See docs/LEAD_GUIDES_CONTENT_ENGINE.md.
 
+## Topic focus, 2026-12-02
+
+Fabien approved two topic clusters on 2026-12-02, one per business, so each brand builds topical authority without the two mixing. The scheduled task's instructions were updated the same day to match. The schedule, volume model, evidence rules, brand separation and PR approval process are unchanged.
+
+- **Cluster A, Halo Strategic (morning run):** commercial diagnostics; commercial audits; commercial growth constraints and commercial performance, including commercial problems versus marketing problems.
+- **Cluster B, Lead Exchange (afternoon run):** pay-per-lead for trades; roofing leads; solar and battery leads; exclusive homeowner enquiries and lead quality. Trades are limited to roofing and solar and battery, both live categories, plus trade-agnostic articles for UK firms that buy homeowner enquiries.
+
+What changed in practice:
+
+- The afternoon run no longer rotates through 18 trades. Most of the 8 Lead Exchange articles published before this date covered categories that are not live (insulation, heat pumps, EV chargers, kitchens, windows and doors, damp proofing), and none covered roofing or solar.
+- Lead generation economics moves from the Halo Strategic pillar list to Cluster B, so the two businesses do not compete for the same keywords.
+- Repetition is now avoided by primary keyword and angle within a cluster (14-day window), not by rotating pillars or trades. A slot with no fresh, evidence-backed angle is skipped, never filled from outside the cluster.
+- Every roofing article links to /leads-exchange/roofing and every solar or battery article to /leads-exchange/solar-battery. Trade-agnostic articles link to both.
+- Choice of keywords draws on Search Console data for 30 Aug to 29 Nov 2026. No article targets a primary keyword an existing page already holds; it supports that page instead.
+
+The pillar and taxonomy material further down this document stays as the record of earlier decisions. Where it conflicts with this section, this section applies until Fabien changes it.
+
 ## Objective
 
 Turn Halo Strategic into the leading commercial growth resource for founder-led businesses. Not traffic for its own sake — the goal is to attract business owners already experiencing commercial growth problems and position Halo as the consultancy they trust before they ever book a call. Every article should increase topical authority, commercial credibility, organic traffic, founder trust, and Commercial Diagnostic enquiries, in that order of importance.
