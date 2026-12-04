@@ -454,6 +454,122 @@ describe.skipIf(!adminUrl)('buyer accounts and sign-in (real Postgres)', () => {
     });
   });
 
+  describe('admin: suspending and reactivating a buyer', () => {
+    const suspend = async (reference: string, reason?: string) => {
+      const { POST } = await import('../app/api/admin/applications/[reference]/suspend/route');
+      return json(await POST(req(`/api/admin/applications/${reference}/suspend`, { body: { action: 'suspend', reason } }), { params: { reference } }));
+    };
+    const reactivate = async (reference: string) => {
+      const { POST } = await import('../app/api/admin/applications/[reference]/suspend/route');
+      return json(await POST(req(`/api/admin/applications/${reference}/suspend`, { body: { action: 'reactivate' } }), { params: { reference } }));
+    };
+
+    it('requires a reason to suspend, and only an owner may suspend or reactivate', async () => {
+      expect((await suspend('HLX-BYR-TEST-A')).status).toBe(400); // no reason
+      holder.role = 'reviewer';
+      expect((await suspend('HLX-BYR-TEST-A', 'stopped paying')).status).toBe(403);
+      expect((await reactivate('HLX-BYR-TEST-A')).status).toBe(403);
+      holder.role = 'owner';
+    });
+
+    it('refuses to suspend a buyer that is not ACTIVE, and to reactivate one that is not SUSPENDED', async () => {
+      const r1 = await suspend('HLX-BYR-TEST-C', 'not active anyway');
+      expect(r1.status).toBe(409);
+      expect(r1.body.current_status).toBe('PENDING_REVIEW');
+      const r2 = await reactivate('HLX-BYR-TEST-A'); // Alpha is ACTIVE, not SUSPENDED
+      expect(r2.status).toBe(409);
+      expect(r2.body.current_status).toBe('ACTIVE');
+    });
+
+    it('suspending ends every session and unused link for that buyer; reactivating needs a fresh sign-in', async () => {
+      const cookie = await signInAs('alice@example.test');
+      await requestLink('alice@example.test');
+      const pendingToken = lastToken();
+
+      const s = await suspend('HLX-BYR-TEST-A', 'breached buyer terms');
+      expect(s.status).toBe(200);
+      expect(s.body.application_status).toBe('SUSPENDED');
+      expect((await me(cookie)).status).toBe(401);
+      expect((await verify(pendingToken)).status).toBe(401);
+      expect(await one(`SELECT application_status FROM buyers WHERE id = $1`, [buyerA])).toEqual({ application_status: 'SUSPENDED' });
+      expect(await one(
+        `SELECT actor, action FROM audit_log WHERE entity_type = 'buyer' AND entity_id = $1 ORDER BY id DESC LIMIT 1`, [buyerA]
+      )).toEqual({ actor: 'owner@halostrategic.com', action: 'BUYER_SUSPENDED' });
+
+      holder.sent = [];
+      await requestLink('alice@example.test'); // suspended buyer: same non-committal response, nothing sent
+      expect(holder.sent).toHaveLength(0);
+
+      const r = await reactivate('HLX-BYR-TEST-A');
+      expect(r.status).toBe(200);
+      expect(r.body.application_status).toBe('ACTIVE');
+      expect((await me(cookie)).status).toBe(401); // the pre-suspension session stays dead
+      expect((await verify(pendingToken)).status).toBe(401); // so does the pre-suspension link
+      expect(await one(
+        `SELECT actor, action FROM audit_log WHERE entity_type = 'buyer' AND entity_id = $1 ORDER BY id DESC LIMIT 1`, [buyerA]
+      )).toEqual({ actor: 'owner@halostrategic.com', action: 'BUYER_REACTIVATED' });
+
+      const fresh = await signInAs('alice@example.test');
+      expect((await me(fresh)).status).toBe(200);
+    });
+  });
+
+  describe('admin: re-enabling a disabled buyer user', () => {
+    const enable = async (id: number) => {
+      const { POST } = await import('../app/api/admin/buyer-users/[id]/enable/route');
+      return json(await POST(req(`/api/admin/buyer-users/${id}/enable`, { body: {} }), { params: { id: String(id) } }));
+    };
+
+    it('only an owner may re-enable a user; a 403 attempt leaves the user disabled', async () => {
+      await addUser(buyerA, 'gina@example.test', 'Gina Example');
+      const id = (await one(`SELECT id FROM buyer_users WHERE email = 'gina@example.test'`)).id;
+      const { POST: disablePost } = await import('../app/api/admin/buyer-users/[id]/disable/route');
+      await disablePost(req(`/api/admin/buyer-users/${id}/disable`, { body: {} }), { params: { id: String(id) } });
+      holder.role = 'reviewer';
+      expect((await enable(id)).status).toBe(403);
+      holder.role = 'owner';
+      expect(await one(`SELECT disabled_at IS NOT NULL AS disabled FROM buyer_users WHERE id = $1`, [id])).toEqual({ disabled: true });
+    });
+
+    it('404s for a user who is not currently disabled', async () => {
+      const id = (await one(`SELECT id FROM buyer_users WHERE email = 'alice@example.test'`)).id; // never disabled
+      expect((await enable(id)).status).toBe(404);
+    });
+
+    it('re-enabling lets the person sign in again, but never revives a session or link from before the disable', async () => {
+      await addUser(buyerA, 'fiona@example.test', 'Fiona Example');
+      const id = (await one(`SELECT id FROM buyer_users WHERE email = 'fiona@example.test'`)).id;
+      const cookie = await signInAs('fiona@example.test');
+      await requestLink('fiona@example.test');
+      const pendingToken = lastToken();
+
+      const { POST: disablePost } = await import('../app/api/admin/buyer-users/[id]/disable/route');
+      await disablePost(req(`/api/admin/buyer-users/${id}/disable`, { body: {} }), { params: { id: String(id) } });
+      expect((await me(cookie)).status).toBe(401);
+
+      const r = await enable(id);
+      expect(r.status).toBe(200);
+      expect(await one(`SELECT disabled_at, disabled_by FROM buyer_users WHERE id = $1`, [id])).toEqual({ disabled_at: null, disabled_by: null });
+      expect(await one(`SELECT action FROM audit_log WHERE entity_type = 'buyer_user' AND entity_id = $1 ORDER BY id DESC LIMIT 1`, [id])).toEqual({ action: 'BUYER_USER_ENABLED' });
+
+      expect((await me(cookie)).status).toBe(401); // the pre-disable session stays dead
+      expect((await verify(pendingToken)).status).toBe(401); // so does the pre-disable link
+
+      const fresh = await signInAs('fiona@example.test');
+      expect((await me(fresh)).status).toBe(200);
+    });
+
+    it('re-adding the same email while disabled is still refused, and now points at Enable', async () => {
+      await addUser(buyerA, 'harry@example.test', 'Harry Example');
+      const id = (await one(`SELECT id FROM buyer_users WHERE email = 'harry@example.test'`)).id;
+      const { POST: disablePost } = await import('../app/api/admin/buyer-users/[id]/disable/route');
+      await disablePost(req(`/api/admin/buyer-users/${id}/disable`, { body: {} }), { params: { id: String(id) } });
+      const r = await addUser(buyerA, 'harry@example.test', 'Harry Example');
+      expect(r.status).toBe(409);
+      expect(r.body.error).toMatch(/Enable/);
+    });
+  });
+
   it('the documented rollback removes both tables, keeps a backup with no usable links, and leaves everything else intact', async () => {
     const usersBefore = (await one(`SELECT count(*)::int AS n FROM buyer_users`)).n;
     await pool.query(rollbackSql());

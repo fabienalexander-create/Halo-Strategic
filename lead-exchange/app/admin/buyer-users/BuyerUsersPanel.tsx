@@ -60,9 +60,22 @@ export default function BuyerUsersPanel() {
     catch (err) { setError(err instanceof Error ? err.message : String(err)); }
   }
 
+  async function enable(u: BuyerUser) {
+    if (!window.confirm(`Re-enable ${u.full_name} (${u.email})? They will need to sign in again; no old session or link comes back.`)) return;
+    setError(null); setMessage(null);
+    try { await post(`/api/admin/buyer-users/${u.id}/enable`, {}); setMessage(`${u.full_name} can sign in again. They'll need a fresh sign-in link.`); await load(); }
+    catch (err) { setError(err instanceof Error ? err.message : String(err)); }
+  }
+
+  function status(u: BuyerUser): string {
+    if (u.disabled_at) return `Disabled ${fmt(u.disabled_at)}`;
+    if (u.application_status === 'SUSPENDED') return 'Buyer suspended';
+    return 'Active';
+  }
+
   return (
     <div>
-      <p className="form-note" style={{ textAlign: 'left' }}>People listed here can sign in to the buyer dashboard with a one-time email link. At this stage the dashboard only shows who they are signed in as; it shows no leads and moves no money. Adding and disabling people is owner only.</p>
+      <p className="form-note" style={{ textAlign: 'left' }}>People listed here can sign in to the buyer dashboard with a one-time email link. At this stage the dashboard only shows who they are signed in as; it shows no leads and moves no money. Adding, disabling and re-enabling people is owner only. Re-enabling never brings back an old session or sign-in link &mdash; they sign in again, fresh.</p>
       {message && <p role="status" style={{ color: 'var(--navy-deep)' }}>{message}</p>}
       {error && <p role="alert" style={{ color: '#9b1c1c' }}>{error}</p>}
 
@@ -90,8 +103,12 @@ export default function BuyerUsersPanel() {
                   <td>{u.full_name}</td>
                   <td>{u.email}</td>
                   <td>{fmt(u.last_sign_in_at)}</td>
-                  <td>{u.disabled_at ? `Disabled ${fmt(u.disabled_at)}` : 'Active'}</td>
-                  <td>{!u.disabled_at && <button type="button" className="btn" onClick={() => disable(u)}>Disable</button>}</td>
+                  <td>{status(u)}</td>
+                  <td>
+                    {u.disabled_at
+                      ? <button type="button" className="btn btn-bronze" onClick={() => enable(u)}>Enable</button>
+                      : <button type="button" className="btn" onClick={() => disable(u)}>Disable</button>}
+                  </td>
                 </tr>
               ))}
             </tbody>

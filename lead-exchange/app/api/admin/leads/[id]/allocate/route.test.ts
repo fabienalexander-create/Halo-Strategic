@@ -302,7 +302,8 @@ describe('POST /api/admin/leads/[id]/allocate -- all-or-nothing', () => {
 
     expect(res.status).toBe(200);
     expect(txTexts()).toEqual([
-      'BEGIN', 'SELECT status FROM', 'SELECT buyer_id FROM', 'INSERT INTO lead_allocations', "UPDATE leads SET",
+      // 'SELECT 1 FROM' = the shared-vs-exclusive check under the lead lock (2026-12-03).
+      'BEGIN', 'SELECT status FROM', 'SELECT buyer_id FROM', 'SELECT 1 FROM', 'INSERT INTO lead_allocations', "UPDATE leads SET",
       'INSERT INTO audit_log', 'INSERT INTO payments', 'UPDATE payments SET', 'COMMIT',
     ]);
     expect(String(clientQueryMock.mock.calls[1][0])).toContain('FOR UPDATE');
