@@ -31,7 +31,7 @@ const articles = [
     slug: 'halo-strategic-approach-solar-battery-lead-qualification',
     title: 'The Halo Strategic Approach to Solar and Battery Lead Qualification',
     excerpt:
-      'Six years of running paid-social campaigns across home-improvement trades taught one lesson that shapes how we qualify solar and battery enquiries today.',
+      'Years of running paid-social lead generation for home-improvement businesses taught one lesson that shapes how we qualify solar and battery enquiries today.',
   },
   {
     slug: 'how-much-do-roofing-leads-cost-in-the-uk',
