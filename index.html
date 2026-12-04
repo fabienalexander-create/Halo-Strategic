@@ -677,7 +677,7 @@ if (window.__haloShowBanner) {
     <div class="container">
       <div class="eyebrow">Founder Perspective</div>
       <h2 class="section-title" style="font-size:1.7rem;">What Fabien has learned from working inside the commercial system, not just the marketing function.</h2>
-      <p class="lead" style="margin-bottom:8px;">60 pieces, each tested against a real engagement before publishing. Four to start with:</p>
+      <p class="lead" style="margin-bottom:8px;"><span data-insights-count>61</span> pieces, each tested against a real engagement before publishing. Four to start with:</p>
       <div class="card-grid two" style="margin-top:24px;">
         <div class="card fp-card">
           <div class="k">Founder Mindset</div>
@@ -704,7 +704,7 @@ if (window.__haloShowBanner) {
           <a href="/insights/six-places-revenue-quietly-leaks" class="readmore">Read the article →</a>
         </div>
       </div>
-      <p style="margin-top:32px;"><a href="/insights/" style="color:var(--bronze); font-weight:600; text-decoration:underline;">See all 60 Founder Perspective articles →</a></p>
+      <p style="margin-top:32px;"><a href="/insights/" style="color:var(--bronze); font-weight:600; text-decoration:underline;">See all <span data-insights-count>61</span> Founder Perspective articles →</a></p>
     </div>
   </section>
 
@@ -927,5 +927,35 @@ if (window.__haloShowBanner) {
 </script>
 
 <script src="/site-motion.js?v=3" defer></script>
+<script>
+// Founder Perspective article count. The number in the HTML is a fallback for
+// visitors without JavaScript and for search engines; this replaces it with the
+// live count of articles listed on /insights/, so it never needs editing by hand.
+// Runs only when the section is about to scroll into view, and keeps the
+// fallback if anything goes wrong.
+(function () {
+  var spans = document.querySelectorAll('[data-insights-count]');
+  if (!spans.length || !window.fetch) return;
+  function update() {
+    fetch('/insights/', { cache: 'no-cache' })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (html) {
+        var seen = {};
+        var re = /href="\/insights\/([a-z0-9-]+)"/g, m, n = 0;
+        while ((m = re.exec(html))) { if (!seen[m[1]]) { seen[m[1]] = 1; n++; } }
+        if (n > 0) for (var i = 0; i < spans.length; i++) spans[i].textContent = n;
+      })
+      .catch(function () {});
+  }
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      if (entries.some(function (e) { return e.isIntersecting; })) { io.disconnect(); update(); }
+    }, { rootMargin: '400px 0px' });
+    io.observe(spans[0]);
+  } else {
+    update();
+  }
+})();
+</script>
 </body>
 </html>
