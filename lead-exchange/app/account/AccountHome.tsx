@@ -89,7 +89,7 @@ export default function AccountHome() {
   return (
     <>
       <h1 style={{ fontSize: '1.8rem', margin: '8px 0 6px' }}>{me.buyer.company_name}</h1>
-      <p style={{ marginTop: 0 }}>Signed in as {me.user.full_name} ({me.user.email})</p>
+      <p style={{ marginTop: 0, overflowWrap: 'anywhere' }}>Signed in as {me.user.full_name} ({me.user.email})</p>
 
       <h2 style={h2}>Credits</h2>
       <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
