@@ -67,6 +67,11 @@ export default function AdminHomePage() {
           </Link>
         </p>
         <p style={{ marginTop: 12 }}>
+          <Link href="/admin/credit-offers" className="btn btn-bronze">
+            Dashboard Offers
+          </Link>
+        </p>
+        <p style={{ marginTop: 12 }}>
           <Link href="/admin/buyers/new" className="btn btn-bronze">
             Add Buyer Directly
           </Link>

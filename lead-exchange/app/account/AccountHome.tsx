@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 import { apiPath, BASE_PATH } from '../../lib/basePath';
 
 // Buyer dashboard. Stage 1: who is signed in. Stage 2 (2026-12-03, read-only): credit balance,
-// unlocked leads and transaction history. Nothing on this page spends, buys or changes anything;
-// offers and leads still arrive by email.
+// unlocked leads and transaction history. Stage 3 (prepared 2026-12-03): open offers, which the
+// buyer can unlock with one credit or decline. Unlocking and declining are the only actions here.
 
 interface Me { user: { email: string; full_name: string }; buyer: { company_name: string; reference: string } }
 interface Pkg {
@@ -21,6 +21,7 @@ interface Lead {
   appointment: { at: string; kind: string; status: string } | null;
   problem_report: { status: string; resolution: string | null; reported_at: string } | null;
 }
+interface Offer { id: number; reference: string; service: string; area: string; property_type: string; work_required: string; cost: string; expires_at: string }
 interface Txn { at: string; kind: string; package_id: number | null; lead_reference: string | null; credits: number | null; amount: number | null; currency: string; reference: string | null }
 
 const money = (n: number | null, currency = 'GBP') =>
@@ -59,21 +60,37 @@ export default function AccountHome() {
   const [balance, setBalance] = useState<Balance | null>(null);
   const [leads, setLeads] = useState<Lead[] | null>(null);
   const [txns, setTxns] = useState<Txn[] | null>(null);
+  const [offers, setOffers] = useState<Offer[] | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [acting, setActing] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const [m, b, l, t] = await Promise.all([
-          load<Me>('/api/buyer/me'), load<Balance>('/api/buyer/balance'),
-          load<{ leads: Lead[] }>('/api/buyer/leads'), load<{ transactions: Txn[] }>('/api/buyer/transactions'),
-        ]);
-        if ([m, b, l, t].includes('signed-out')) { window.location.href = `${BASE_PATH}/account/sign-in`; return; }
-        setMe(m as Me); setBalance(b as Balance); setLeads((l as { leads: Lead[] }).leads); setTxns((t as { transactions: Txn[] }).transactions);
-      } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
-    })();
-  }, []);
+  async function loadAll() {
+    try {
+      const [m, b, l, t, o] = await Promise.all([
+        load<Me>('/api/buyer/me'), load<Balance>('/api/buyer/balance'),
+        load<{ leads: Lead[] }>('/api/buyer/leads'), load<{ transactions: Txn[] }>('/api/buyer/transactions'),
+        load<{ offers: Offer[] }>('/api/buyer/offers'),
+      ]);
+      if ([m, b, l, t, o].includes('signed-out')) { window.location.href = `${BASE_PATH}/account/sign-in`; return; }
+      setMe(m as Me); setBalance(b as Balance); setLeads((l as { leads: Lead[] }).leads); setTxns((t as { transactions: Txn[] }).transactions);
+      setOffers((o as { offers: Offer[] }).offers);
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+  }
+  useEffect(() => { loadAll(); }, []);
+
+  async function act(offer: Offer, action: 'unlock' | 'decline') {
+    if (action === 'unlock' && !window.confirm(`Unlock ${offer.reference} for 1 credit? You'll see the homeowner's details straight away.`)) return;
+    setActing(offer.id); setNotice(null);
+    try {
+      const r = await fetch(apiPath(`/api/buyer/offers/${offer.id}/${action}`), { method: 'POST' });
+      const d = await r.json().catch(() => ({}));
+      if (r.status === 401) { window.location.href = `${BASE_PATH}/account/sign-in`; return; }
+      setNotice(r.ok ? (action === 'unlock' ? `Unlocked ${offer.reference}. The details are under Your leads, and we've emailed them too.` : `Declined ${offer.reference}.`) : (d.error ?? 'Something went wrong. Nothing was spent.'));
+      await loadAll();
+    } finally { setActing(null); }
+  }
 
   async function signOut() {
     setBusy(true);
@@ -83,13 +100,44 @@ export default function AccountHome() {
   }
 
   if (error) return <p role="alert">{error}</p>;
-  if (!me || !balance || !leads || !txns) return <p>Loading…</p>;
+  if (!me || !balance || !leads || !txns || !offers) return <p>Loading…</p>;
   const hasAppointmentCredits = balance.packages.some((p) => p.lead_type === 'BOOKED_APPOINTMENT');
 
   return (
     <>
       <h1 style={{ fontSize: '1.8rem', margin: '8px 0 6px' }}>{me.buyer.company_name}</h1>
       <p style={{ marginTop: 0, overflowWrap: 'anywhere' }}>Signed in as {me.user.full_name} ({me.user.email})</p>
+
+      {notice && <p role="status" className="disclaimer-box" style={{ margin: '20px 0 0' }}>{notice}</p>}
+
+      <h2 style={h2}>Offers</h2>
+      {offers.length === 0 ? (
+        <p className="form-note" style={{ textAlign: 'left' }}>No open offers. When Halo offers you a lead, a preview appears here for 24 hours.</p>
+      ) : (
+        <div style={{ display: 'grid', gap: 12 }}>
+          {offers.map((o) => (
+            <div key={o.id} style={card}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                <strong>{o.service} enquiry, {o.area}</strong>
+                <span className="form-note" style={{ margin: 0 }}>{o.reference}</span>
+              </div>
+              <dl style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '4px 14px', margin: '12px 0 0' }}>
+                <dt style={label}>Property</dt><dd style={{ margin: 0 }}>{o.property_type}</dd>
+                <dt style={label}>Work</dt><dd style={{ margin: 0 }}>{o.work_required}</dd>
+                <dt style={label}>Cost</dt><dd style={{ margin: 0 }}>{o.cost}</dd>
+                <dt style={label}>Open until</dt><dd style={{ margin: 0 }}>{when(o.expires_at)}</dd>
+              </dl>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 14 }}>
+                <button type="button" className="btn btn-bronze" disabled={acting !== null || balance.totals.verified_enquiry_credits < 1} onClick={() => act(o, 'unlock')}>
+                  {acting === o.id ? 'Working…' : 'Unlock for 1 credit'}
+                </button>
+                <button type="button" className="btn" disabled={acting !== null} onClick={() => act(o, 'decline')}>Not for us</button>
+              </div>
+              {balance.totals.verified_enquiry_credits < 1 && <p className="form-note" style={{ textAlign: 'left' }}>You have no enquiry credits left. Reply to any Halo email to buy more.</p>}
+            </div>
+          ))}
+        </div>
+      )}
 
       <h2 style={h2}>Credits</h2>
       <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
@@ -180,7 +228,7 @@ export default function AccountHome() {
       )}
 
       <div className="disclaimer-box" style={{ margin: '32px 0 20px' }}>
-        Lead offers still arrive by email, and you accept them as you do now. If anything here looks wrong, reply to any Halo email and we&apos;ll check it.
+        Some offers may still come by email, and you accept those as you do now. If anything here looks wrong, reply to any Halo email and we&apos;ll check it.
       </div>
       <p className="form-note" style={{ textAlign: 'left' }}>Account reference: {me.buyer.reference}</p>
       <button type="button" className="btn" onClick={signOut} disabled={busy}>Sign out</button>
