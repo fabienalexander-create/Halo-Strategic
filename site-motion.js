@@ -46,3 +46,31 @@
     io.observe(el);
   });
 })();
+
+/* Contact click tracking: pushes one `contact_click` event to the GTM dataLayer
+   when a visitor taps a phone number, email address, WhatsApp link or the
+   booking calendar. Records only which kind of link and which page; nothing
+   about the visitor. Runs regardless of reduced-motion settings. */
+(function () {
+  function methodFor(href) {
+    if (/^tel:/i.test(href)) return 'phone';
+    if (/^mailto:/i.test(href)) return 'email';
+    if (/^https?:\/\/(wa\.me|api\.whatsapp\.com)\//i.test(href)) return 'whatsapp';
+    if (/^https?:\/\/(calendar\.app\.google|calendar\.google\.com)\//i.test(href)) return 'booking';
+    return null;
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a) return;
+    var href = a.getAttribute('href') || '';
+    var method = methodFor(href);
+    if (!method) return;
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({
+      event: 'contact_click',
+      contact_method: method,
+      contact_target: method === 'phone' ? href.replace(/^tel:/i, '') : method === 'email' ? href.replace(/^mailto:/i, '').split('?')[0] : href.split('?')[0],
+      page_path: location.pathname
+    });
+  }, true);
+})();
