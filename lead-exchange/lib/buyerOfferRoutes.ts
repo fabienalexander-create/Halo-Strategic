@@ -8,6 +8,7 @@ import { internalReleaseCopyEmail, leadUnlockedEmail } from './emailTemplates';
 import { categoryLabel } from './industries';
 import { leadReference } from './buyerDashboard';
 import { sendHomeownerMatched } from './homeownerEmail';
+import { sendCreditsRunningLowIfNeeded } from './buyerOnboardingEmail';
 
 type Db = { sql: (strings: TemplateStringsArray, ...values: unknown[]) => PromiseLike<Array<Record<string, unknown>>>; pool: Pool };
 
@@ -57,6 +58,7 @@ export function offerActionRoute(action: 'unlock' | 'decline') {
       const contact = (await db.sql`SELECT contact_email FROM buyers WHERE id = ${buyer.id}`)[0]?.contact_email as string;
       const result = await unlockOffer(db.pool, { id: buyer.id, contactEmail: contact }, user, id);
       await afterUnlock(db, result.allocationId, result.leadId, buyer.company_name, contact);
+      await sendCreditsRunningLowIfNeeded(db, buyer.id); // never throws; off unless enabled
       return buyerJson({ unlocked: true, reference: leadReference(result.leadId) });
     } catch (err) {
       if (err instanceof OfferError) return buyerJson({ error: err.message }, { status: err.status });
