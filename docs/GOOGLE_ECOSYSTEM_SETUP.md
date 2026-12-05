@@ -210,3 +210,20 @@ Not installed, and deliberately not being installed now. The GTM container (Sect
 - Call tracking — worth revisiting once phone enquiries become a meaningful share of leads. No `tel:` link exists on the site yet either (see docs/GOOGLE_TAG_MANAGER.md, `phone_clicked` event).
 
 Revisit this section when a specific business reason to add one of these shows up — not on a schedule.
+
+---
+
+## 7. Contact click tracking and Business Profile attribution (2026-12-04)
+
+**On the site:** `site-motion.js` (loaded on every Halo Strategic page) pushes a `contact_click` event to the GTM dataLayer when a visitor taps a phone number, email address, WhatsApp link or the booking calendar. Fields: `contact_method` (`phone`, `email`, `whatsapp`, `booking`), `contact_target` (the number, address or link) and `page_path`. Nothing about the visitor is recorded.
+
+**In GTM (container GTM-T49HRT6J), to send it to GA4:**
+1. Variables → New → Data Layer Variable for each of `contact_method`, `contact_target`, `page_path`.
+2. Triggers → New → Custom Event, event name `contact_click`.
+3. Tags → New → GA4 Event, event name `contact_click`, parameters `contact_method`, `contact_target`, `page_path` from the variables, fired by the trigger above. Preview, test a phone tap, then Submit.
+4. In GA4 → Admin → Events, mark `contact_click` as a Key Event once it appears. Register `contact_method` as a custom dimension so reports can split calls from emails and bookings.
+
+**Business Profile links, tagged so GA4 credits the profile:**
+- Website: `https://halostrategic.com/?utm_source=google&utm_medium=organic&utm_campaign=gbp_website`
+- Appointment / booking link: `https://calendar.app.google/xrkMEDqMVjFxoykL8` (Google's own booking page; GBP's Performance tab counts these taps)
+- Calls from the profile itself are counted in GBP → Performance → Calls. Website phone taps arrive in GA4 as `contact_click` with `contact_method = phone`.
