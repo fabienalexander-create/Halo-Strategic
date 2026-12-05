@@ -25,8 +25,9 @@ vi.mock('@netlify/database', () => ({ getDatabase: () => holder.db }));
 // Every buyer data route. A new /api/buyer route must be added here (and so to the cross-buyer
 // and no-store tests) or the "route list" test fails.
 const READ_ROUTES = ['/api/buyer/me', '/api/buyer/balance', '/api/buyer/leads', '/api/buyer/transactions', '/api/buyer/offers'] as const;
-// Actions, covered by their own tests (stage 1 sign-in; stage 3 offers in buyerOffers.integration.test.ts).
-const NON_DATA_ROUTES = ['/api/buyer/sign-in/request', '/api/buyer/sign-in/verify', '/api/buyer/sign-out', '/api/buyer/offers/[id]/unlock', '/api/buyer/offers/[id]/decline'];
+// Actions, covered by their own tests (stage 1 sign-in; stage 3 offers in buyerOffers.integration.test.ts;
+// stage 4 problem reports, including another buyer's lead, in buyerProblemReports.integration.test.ts).
+const NON_DATA_ROUTES = ['/api/buyer/sign-in/request', '/api/buyer/sign-in/verify', '/api/buyer/sign-out', '/api/buyer/offers/[id]/unlock', '/api/buyer/offers/[id]/decline', '/api/buyer/leads/report'];
 
 describe.skipIf(!adminUrl)('buyer dashboard stage 2, read-only (real Postgres)', () => {
   const dbName = `lx_test_${Date.now()}_buyerdash`;
