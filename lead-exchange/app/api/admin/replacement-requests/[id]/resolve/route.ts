@@ -2,6 +2,7 @@ import { getDatabase } from '@netlify/database';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireOwner } from '../../../../../../lib/requireAdmin';
 import { LedgerError, resolveReplacementRequest } from '../../../../../../lib/creditsLedger';
+import { notifyBuyerOfOutcome } from '../../../../../../lib/buyerProblemReports';
 
 // Resolves an approved claim: CREDIT_RESTORED (package lead) or REFUNDED (Buyer Terms 9.4, after
 // the refund has been paid through Tide). A free replacement lead for a pay-per-lead claim is
@@ -23,6 +24,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       refundTransactionReference: body.refund_transaction_reference,
       refundedAt: body.refunded_at,
     });
+    await notifyBuyerOfOutcome(getDatabase(), id); // dashboard-filed claims only; never throws
     return NextResponse.json(result);
   } catch (err) {
     if (err instanceof LedgerError) return NextResponse.json({ error: err.message }, { status: err.status });

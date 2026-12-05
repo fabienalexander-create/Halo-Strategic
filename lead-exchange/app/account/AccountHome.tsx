@@ -20,6 +20,7 @@ interface Lead {
   homeowner: { name: string; phone: string; email: string; postcode: string } | null;
   appointment: { at: string; kind: string; status: string } | null;
   problem_report: { status: string; resolution: string | null; reported_at: string } | null;
+  report_closes_at: string;
 }
 interface Offer { id: number; reference: string; service: string; area: string; property_type: string; work_required: string; cost: string; expires_at: string }
 interface Txn { at: string; kind: string; package_id: number | null; lead_reference: string | null; credits: number | null; amount: number | null; currency: string; reference: string | null }
@@ -54,6 +55,73 @@ async function load<T>(path: string): Promise<T | 'signed-out'> {
 const card: React.CSSProperties = { border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', background: 'var(--surface)', padding: 18 };
 const h2: React.CSSProperties = { fontSize: '1.25rem', margin: '36px 0 12px' };
 const label: React.CSSProperties = { fontSize: '0.78rem', color: 'var(--slate)', textTransform: 'uppercase', letterSpacing: '0.06em' };
+
+const REASONS: Array<[string, string]> = [
+  ['INVALID_CONTACT', 'Phone number or email is wrong'],
+  ['INCORRECT_INDIVIDUAL', 'The person says they did not make the enquiry'],
+  ['UNREACHABLE_DOCUMENTED', "Can't reach them despite several attempts"],
+  ['NO_GENUINE_INTEREST', 'They are not actually interested'],
+  ['INCORRECT_SERVICE', 'They want a different service'],
+  ['DUPLICATE', "I've already had this enquiry"],
+  ['INACCURATE_DETAILS', 'The details are inaccurate'],
+  ['OTHER', 'Something else'],
+];
+
+// Stage 4: report a problem with an unlocked lead. Fabien reviews every report; nothing is
+// restored or refunded automatically. Reports close five days after delivery.
+function ReportProblem({ lead, onDone }: { lead: Lead; onDone: () => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [description, setDescription] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  if (done) return <p role="status" className="form-note" style={{ textAlign: 'left', marginTop: 8 }}>Thanks, we've got your report and will review it. You'll get an email with the outcome.</p>;
+  if (!open) {
+    return (
+      <p style={{ margin: '8px 0 0' }}>
+        <button type="button" className="btn" onClick={() => setOpen(true)}>Report a problem</button>
+        <span className="form-note" style={{ marginLeft: 8 }}>until {day(lead.report_closes_at)}</span>
+      </p>
+    );
+  }
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setError(null);
+    try {
+      const r = await fetch(apiPath('/api/buyer/leads/report'), {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reference: lead.reference, reason_code: reason, description }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error ?? 'Could not send your report.');
+      setDone(true);
+      await onDone();
+    } catch (err) { setError(err instanceof Error ? err.message : String(err)); } finally { setBusy(false); }
+  }
+  return (
+    <form onSubmit={submit} style={{ display: 'grid', gap: 8, marginTop: 10, maxWidth: 520 }}>
+      <label>What's wrong?
+        <select value={reason} onChange={(e) => setReason(e.target.value)} required>
+          <option value="">Choose a reason</option>
+          {REASONS.map(([code, text]) => <option key={code} value={code}>{text}</option>)}
+        </select>
+      </label>
+      <label>What happened? Include when and how you tried to reach them.
+        <textarea value={description} onChange={(e) => setDescription(e.target.value)} required minLength={10} maxLength={2000} rows={4} />
+      </label>
+      {lead.lead_type === 'BOOKED_APPOINTMENT' && (
+        <p className="form-note" style={{ textAlign: 'left', margin: 0 }}>If the homeowner didn't attend or cancelled the appointment, reply to your appointment email within 48 hours instead, so we can confirm it with them.</p>
+      )}
+      {error && <p role="alert" style={{ color: '#9b1c1c', margin: 0 }}>{error}</p>}
+      <div style={{ display: 'flex', gap: 8 }}>
+        <button type="submit" className="btn btn-bronze" disabled={busy || !reason || description.trim().length < 10}>{busy ? 'Sending…' : 'Send report'}</button>
+        <button type="button" className="btn" disabled={busy} onClick={() => setOpen(false)}>Cancel</button>
+      </div>
+      <p className="form-note" style={{ textAlign: 'left', margin: 0 }}>We review every report under the Lead Replacement Policy and email you the outcome.</p>
+    </form>
+  );
+}
 
 export default function AccountHome() {
   const [me, setMe] = useState<Me | null>(null);
@@ -201,6 +269,12 @@ export default function AccountHome() {
                 Unlocked {day(l.unlocked_at)} · {l.paid_with === 'payment' ? `paid ${money(l.price)}` : l.paid_with === 'credit' ? 'paid with 1 credit' : 'free replacement'}
                 {l.problem_report ? ` · problem reported ${day(l.problem_report.reported_at)}: ${REPORT[l.problem_report.status] ?? l.problem_report.status}${l.problem_report.resolution ? `, ${RESOLUTION[l.problem_report.resolution] ?? l.problem_report.resolution}` : ''}` : ''}
               </div>
+              {!l.problem_report && new Date(l.report_closes_at).getTime() > Date.now() && (
+                <ReportProblem lead={l} onDone={async () => {
+                  const r = await load<{ leads: Lead[] }>('/api/buyer/leads');
+                  if (r !== 'signed-out') setLeads(r.leads);
+                }} />
+              )}
             </div>
           ))}
         </div>

@@ -98,6 +98,7 @@ export async function getUnlockedLeads(db: Db, buyerId: number) {
       name: r.homeowner_name as string, phone: (r.phone as string) ?? '', email: (r.email as string) ?? '', postcode: r.postcode as string,
     },
     appointment: r.appointment_at ? { at: r.appointment_at, kind: r.appointment_kind as string, status: r.appointment_status as string } : null,
+    report_closes_at: new Date(new Date(r.delivered_at as string).getTime() + 5 * 24 * 3600 * 1000).toISOString(),
     problem_report: r.report_status ? { status: r.report_status as string, resolution: (r.report_resolution as string) ?? null, reported_at: r.reported_at } : null,
   }));
 }
