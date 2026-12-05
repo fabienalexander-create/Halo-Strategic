@@ -1,5 +1,6 @@
 import { getDatabase } from '@netlify/database';
 import { NextRequest, NextResponse } from 'next/server';
+import { sendCreditsAdded } from '../../../../lib/buyerOnboardingEmail';
 import { requireAdmin } from '../../../../lib/requireAdmin';
 
 interface Body {
@@ -145,7 +146,10 @@ export async function POST(req: NextRequest) {
 
     // expires_at is set by the database: six months (or the package definition's validity) after
     // verification (credits ledger, 2026-11-26).
-    return NextResponse.json({ id: packageId, lead_type: leadType, expires_at: inserted[0].expires_at }, { status: 201 });
+    // "Credits added" to the buyer: only now, after the owner has checked Tide and recorded the
+    // package. Off unless BUYER_ONBOARDING_EMAILS_ENABLED=true; never throws.
+    const creditsEmail = await sendCreditsAdded(db, packageId);
+    return NextResponse.json({ id: packageId, lead_type: leadType, expires_at: inserted[0].expires_at, credits_email: creditsEmail }, { status: 201 });
   } catch (err) {
     console.error('Recording buyer package failed', err);
     return NextResponse.json({ error: 'Failed to record package.' }, { status: 500 });

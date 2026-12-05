@@ -1,6 +1,7 @@
 import { getDatabase } from '@netlify/database';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireOwner } from '../../../../../../lib/requireAdmin';
+import { sendBuyerLive } from '../../../../../../lib/buyerOnboardingEmail';
 
 // Explicit, separate go-live step. OWNER ONLY: reviewers can assess applications but only the owner authorises revenue-generating accounts. Refuses to fire unless the mandatory onboarding call has been
 // recorded and the key commercial fields are actually set -- this is the enforcement point for "approval must not automatically make the buyer
@@ -65,7 +66,10 @@ export async function POST(req: NextRequest, { params }: { params: { reference: 
       )
     `;
 
-    return NextResponse.json({ application_status: 'ACTIVE' });
+    // "You're live", once, if the starter pack link is already saved (otherwise it goes when it is).
+    // Off unless BUYER_ONBOARDING_EMAILS_ENABLED=true; never throws.
+    const liveEmail = await sendBuyerLive(db, buyer.id);
+    return NextResponse.json({ application_status: 'ACTIVE', live_email: liveEmail });
   } catch (err) {
     console.error('Activation failed', err);
     return NextResponse.json({ error: 'Failed to activate buyer.' }, { status: 500 });

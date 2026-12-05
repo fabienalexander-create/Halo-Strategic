@@ -110,6 +110,8 @@ const FIELD_GROUPS: { title: string; fields: [string, string][] }[] = [
       ['commercials_configured_by', 'Commercials configured by'], ['commercials_configured_at', 'Commercials configured at'],
       ['onboarding_call_completed_at', 'Onboarding call completed at'], ['onboarding_call_conducted_by', 'Onboarding call conducted by'],
       ['went_active_by', 'Activated by'], ['went_active_at', 'Activated at'],
+      ['starter_pack_leads', 'Starter pack: leads'], ['starter_pack_amount', 'Starter pack: amount'],
+      ['starter_pack_payment_url', 'Starter pack: Tide payment link'], ['starter_pack_set_by', 'Starter pack set by'], ['starter_pack_set_at', 'Starter pack set at'],
     ],
   },
 ];
@@ -136,6 +138,7 @@ export default function ApplicationDetail({ reference }: { reference: string }) 
   const [suspendPanelOpen, setSuspendPanelOpen] = useState(false);
   const [suspendReason, setSuspendReason] = useState('');
   const [suspendConfirmed, setSuspendConfirmed] = useState(false);
+  const [starterPack, setStarterPack] = useState({ leads: '', amount: '', payment_url: '' });
   const [commercials, setCommercials] = useState({
     agreed_price_per_lead: '', agreed_price_per_appointment: '', agreed_currency: 'GBP', exclusivity_arrangement: '',
     agreed_weekly_capacity: '', payment_arrangement_notes: '', agreed_pricing_notes: '',
@@ -206,6 +209,19 @@ export default function ApplicationDetail({ reference }: { reference: string }) 
     if (res.ok) load();
   }
 
+  async function saveStarterPack() {
+    setActionMessage(null);
+    const res = await fetch(apiPath(`/api/admin/applications/${reference}/starter-pack`), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ leads: Number(starterPack.leads), amount: Number(starterPack.amount), payment_url: starterPack.payment_url }),
+    });
+    const data = await res.json();
+    if (!res.ok) { setActionMessage(`Error: ${data.error}`); return; }
+    const live = data.live_email as { sent: boolean; reason?: string } | undefined;
+    setActionMessage(live?.sent ? 'Starter pack saved. "You\'re live" email sent.' : `Starter pack saved.${live?.reason && live.reason !== 'disabled' ? ` "You're live" not sent: ${live.reason}.` : ''}`);
+    load();
+  }
+
   async function recordOnboardingCall() {
     setActionMessage(null);
     const res = await fetch(apiPath(`/api/admin/applications/${reference}/onboarding-call`), {
@@ -247,7 +263,9 @@ export default function ApplicationDetail({ reference }: { reference: string }) 
     setActionMessage(null);
     const res = await fetch(apiPath(`/api/admin/applications/${reference}/activate`), { method: 'POST' });
     const data = await res.json();
-    setActionMessage(res.ok ? 'Buyer is now ACTIVE.' : `Error: ${data.error}${data.missing_fields ? ` (missing: ${data.missing_fields.join(', ')})` : ''}`);
+    const live = data.live_email as { sent: boolean; reason?: string } | undefined;
+    const liveNote = live?.sent ? ' "You\'re live" email sent.' : live?.reason && live.reason !== 'disabled' ? ` "You're live" not sent: ${live.reason}.` : '';
+    setActionMessage(res.ok ? `Buyer is now ACTIVE.${liveNote}` : `Error: ${data.error}${data.missing_fields ? ` (missing: ${data.missing_fields.join(', ')})` : ''}`);
     if (res.ok) load();
   }
 
@@ -368,6 +386,33 @@ export default function ApplicationDetail({ reference }: { reference: string }) 
               Reject
             </button>
           </div>
+        </div>
+      )}
+
+      {me?.role === 'owner' && (status === 'PENDING_COMMERCIALS' || status === 'ACTIVE') && (
+        <div className="form-card" style={{ marginBottom: 24 }}>
+          <h3 style={{ fontSize: '1rem', marginBottom: 4 }}>Starter pack and payment link</h3>
+          <p className="form-note" style={{ textAlign: 'left', marginBottom: 12 }}>
+            The pack agreed with this buyer and the Tide payment link you created for exactly that pack. It goes in their
+            &ldquo;You&rsquo;re live&rdquo; email. Saving this records no payment: add credits under Credits only after checking Tide.
+            {buyer.starter_pack_payment_url ? ` Current: ${String(buyer.starter_pack_leads)} leads for £${String(buyer.starter_pack_amount)}.` : ''}
+          </p>
+          <div className="form-row">
+            <label>Leads in the starter pack</label>
+            <input type="number" min={1} value={starterPack.leads} onChange={(e) => setStarterPack({ ...starterPack, leads: e.target.value })} />
+          </div>
+          <div className="form-row">
+            <label>Amount (£)</label>
+            <input type="number" min={0} value={starterPack.amount} onChange={(e) => setStarterPack({ ...starterPack, amount: e.target.value })} />
+          </div>
+          <div className="form-row">
+            <label>Tide payment link for this pack</label>
+            <input type="url" placeholder="https://" value={starterPack.payment_url} onChange={(e) => setStarterPack({ ...starterPack, payment_url: e.target.value })} />
+          </div>
+          <button className="btn" style={{ border: '1px solid var(--border)' }}
+            disabled={!starterPack.leads || starterPack.amount === '' || !starterPack.payment_url} onClick={saveStarterPack}>
+            Save starter pack
+          </button>
         </div>
       )}
 

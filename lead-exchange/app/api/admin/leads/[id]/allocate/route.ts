@@ -5,6 +5,7 @@ import { sendLeadDeliveryEmail } from '../../../../../../lib/leadDeliveryEmail';
 import { leadOfferEmail, internalOfferCopyEmail, leadUnlockedEmail, internalReleaseCopyEmail, type AppointmentDetails } from '../../../../../../lib/emailTemplates';
 import { categoryLabel, isConfiguredIndustrySlug } from '../../../../../../lib/industries';
 import { sendHomeownerMatched } from '../../../../../../lib/homeownerEmail';
+import { sendCreditsRunningLowIfNeeded } from '../../../../../../lib/buyerOnboardingEmail';
 
 interface Body {
   buyer_id?: number;
@@ -496,6 +497,9 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         await sendHomeownerMatched(db, allocationId);
       }
     }
+    // A credit was just used: tell the buyer once when they are down to their last one.
+    // Off unless BUYER_ONBOARDING_EMAILS_ENABLED=true; never throws.
+    if (packageCovered) await sendCreditsRunningLowIfNeeded(db, body.buyer_id, lead.lead_type);
 
     return NextResponse.json({
       allocation_id: allocationId, status: 'PURCHASED', package_covered: packageCovered, lead_type: lead.lead_type,
