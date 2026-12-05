@@ -407,6 +407,19 @@ describe.skipIf(!adminUrl)('buyer dashboard stage 3: credit offers (real Postgre
     });
   });
 
+  it('the admin add-lead form can enter two leads in a row with the optional fields left blank', async () => {
+    // Exactly what LeadsQueue posts: blank inputs arrive as empty strings, not missing. Found when the
+    // second test lead of the Stage 3 production test failed with a 500.
+    const { POST } = await import('../app/api/admin/leads/route');
+    const form = (n: number) => ({ industry_slug: 'spray_foam_removal', homeowner_name: `Blank Fields ${n}`, mobile: '', email: `blank${n}@homeowner.example.test`,
+      property_type: 'Test', postcode: 'ZZ99 9ZZ', service_requirement: 'Test', source: 'Stage 3 test', meta_lead_id: '', lead_type: 'VERIFIED_ENQUIRY' });
+    const first = await POST(req('/api/admin/leads', { body: form(1) }));
+    const second = await POST(req('/api/admin/leads', { body: form(2) }));
+    expect([first.status, second.status]).toEqual([201, 201]);
+    const rows = await q(`SELECT meta_lead_id, homeowner_contact->>'mobile' AS mobile FROM leads WHERE homeowner_name LIKE 'Blank Fields %'`);
+    expect(rows).toEqual([{ meta_lead_id: null, mobile: null }, { meta_lead_id: null, mobile: null }]);
+  });
+
   it('production dress rehearsal: £0 one-credit test package, one unlock, one decline, switch off, everything reconciles', async () => {
     // Mirrors docs/STAGE3_PRODUCTION_TEST.md step for step, through the same routes the admin and buyer screens call.
     const t = (await one(
