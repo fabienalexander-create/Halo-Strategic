@@ -5,6 +5,7 @@ import { attemptSendLeadDeliveryEmail } from '../../../../../../lib/leadDelivery
 import { leadOfferEmail, internalOfferCopyEmail, leadUnlockedEmail, internalReleaseCopyEmail } from '../../../../../../lib/emailTemplates';
 import { categoryLabel } from '../../../../../../lib/industries';
 import { appointmentFromRow } from '../../../../../../lib/appointments';
+import { dashboardUrlForAllocation } from '../../../../../../lib/buyerDashboardLink';
 
 // Retries a FAILED (or still-PENDING) lead_delivery_emails row. Never resends one that went out,
 // bounced or was superseded, and claims the row first so concurrent retries cannot duplicate a
@@ -77,6 +78,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         leadReference, industryLabel, postcode: row.postcode, propertyType: row.property_type,
         serviceRequirement: row.service_requirement, currency: 'GBP', price: row.agreed_price,
         packageCovered, paymentReference: row.payment_reference, paymentLink: row.payment_link, appointment,
+        dashboardUrl: await dashboardUrlForAllocation(db, row.allocation_id),
       });
       break;
     case 'INTERNAL_OFFER_COPY':
@@ -90,7 +92,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         leadReference, industryLabel, homeownerName: row.homeowner_name,
         phone: row.homeowner_contact?.mobile ?? '', email: row.homeowner_contact?.email ?? '',
         postcode: row.postcode, propertyType: row.property_type, serviceRequirement: row.service_requirement,
-        appointment,
+        appointment, dashboardUrl: await dashboardUrlForAllocation(db, row.allocation_id),
       });
       break;
     case 'INTERNAL_RELEASE_COPY':

@@ -164,6 +164,15 @@ export function formatPrice(price: number | string | null | undefined): string {
   return Number.isFinite(n) ? n.toFixed(2) : '';
 }
 
+// Stage 5: a "see it in your dashboard" line on buyer lead emails, only when the caller passes a
+// dashboard URL (i.e. someone at the buyer can actually sign in).
+function dashboardText(url?: string | null): string {
+  return url ? `\n\nYou can also see this lead, your credits and your history in your dashboard: ${url}` : '';
+}
+function dashboardHtml(url?: string | null): string {
+  return url ? `\n${smallNote(`You can also see this lead, your credits and your history in ${link(escapeHtml(url), 'your dashboard')}.`)}` : '';
+}
+
 export function leadOfferEmail(params: {
   leadReference: string;
   industryLabel: string;
@@ -177,6 +186,7 @@ export function leadOfferEmail(params: {
   replacementForReference?: string | null; // set when this lead is a free replacement for an earlier one
   appointment?: AppointmentDetails | null; // set for a booked-appointment lead
   paymentLink?: string | null; // a Tide payment link, possibly shared across a buyer's leads, so the reference is always shown with it (2026-11-19); falls back to bank transfer + reference
+  dashboardUrl?: string | null; // stage 5: only when someone at the buyer can sign in
 }): EmailContent {
   const reference = escapeHtml(params.leadReference);
   const industry = escapeHtml(params.industryLabel);
@@ -227,7 +237,7 @@ Property type: ${params.propertyType}
 Service required: ${params.serviceRequirement}${params.appointment ? `
 Appointment: ${formatAppointment(params.appointment)}` : ''}
 
-${paymentText}
+${paymentText}${dashboardText(params.dashboardUrl)}
 
 Kind regards,
 Halo Strategic`,
@@ -248,7 +258,7 @@ ${detailRows([
 ])}
 </table>
 ${smallNote('Contact details are released once the lead is paid for and verified.')}
-${paymentHtml}`,
+${paymentHtml}${dashboardHtml(params.dashboardUrl)}`,
     }),
   };
 }
@@ -300,6 +310,7 @@ export function leadUnlockedEmail(params: {
   propertyType: string;
   serviceRequirement: string;
   appointment?: AppointmentDetails | null;
+  dashboardUrl?: string | null; // stage 5: only when someone at the buyer can sign in
 }): EmailContent {
   const reference = escapeHtml(params.leadReference);
   const industry = escapeHtml(params.industryLabel);
@@ -326,7 +337,7 @@ Appointment: ${formatAppointment(params.appointment)}${params.appointment.locati
 
 ${params.appointment
   ? "The homeowner is expecting you at the time above. If they cancel or don't attend and it can't be rearranged, tell us within 48 hours: see the Lead Replacement Policy."
-  : "Please contact the homeowner promptly. If you're unable to reach them, see the Lead Replacement Policy for what to do next."}
+  : "Please contact the homeowner promptly. If you're unable to reach them, see the Lead Replacement Policy for what to do next."}${dashboardText(params.dashboardUrl)}
 
 Kind regards,
 Halo Strategic`,
@@ -353,7 +364,7 @@ ${detailRows([
 </table>
 ${params.appointment
   ? smallNote(`If the homeowner cancels or doesn't attend and it can't be rearranged, tell us within 48 hours. See the ${link(LEAD_REPLACEMENT_POLICY_URL, 'Lead Replacement Policy')}.`)
-  : smallNote(`Can't reach them? See the ${link(LEAD_REPLACEMENT_POLICY_URL, 'Lead Replacement Policy')} for what to do next.`)}`,
+  : smallNote(`Can't reach them? See the ${link(LEAD_REPLACEMENT_POLICY_URL, 'Lead Replacement Policy')} for what to do next.`)}${dashboardHtml(params.dashboardUrl)}`,
     }),
   };
 }
