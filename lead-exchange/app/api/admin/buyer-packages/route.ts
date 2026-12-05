@@ -43,7 +43,8 @@ export async function POST(req: NextRequest) {
   if (!body.buyer_id) {
     return NextResponse.json({ error: 'buyer_id is required.' }, { status: 400 });
   }
-  if (!body.amount_paid || body.amount_paid < 0) {
+  // 0 is allowed (an internal test package records no money); missing, negative or non-numeric is not.
+  if (typeof body.amount_paid !== 'number' || !Number.isFinite(body.amount_paid) || body.amount_paid < 0) {
     return NextResponse.json({ error: 'amount_paid must be a non-negative number.' }, { status: 400 });
   }
   if (!body.leads_included || body.leads_included <= 0) {
