@@ -60,7 +60,7 @@ export default function CreditOffersPanel() {
         {buyers.map((b) => (
           <label key={b.id} style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
             <input type="checkbox" style={{ width: 'auto' }} checked={b.dashboard_unlock_enabled} disabled={busy}
-              onChange={(e) => run(async () => { await post('/api/admin/buyer-dashboard-unlock', { buyer_id: b.id, enabled: e.target.checked }); return `${b.company_name}: dashboard offers ${e.target.checked ? 'on' : 'off'}.`; })} />
+              onChange={(e) => { const on = e.target.checked; run(async () => { await post('/api/admin/buyer-dashboard-unlock', { buyer_id: b.id, enabled: on }); return `${b.company_name}: dashboard offers switched ${on ? 'on' : 'off'}.`; }); }} />
             {b.company_name}
           </label>
         ))}

@@ -452,6 +452,14 @@ describe.skipIf(!adminUrl)('buyer dashboard stage 3: credit offers (real Postgre
       .toMatchObject({ status: 'PURCHASED', package_id: pkg, accepted_by_buyer_user_id: u.id });
     expect((await one(`SELECT status FROM leads WHERE id = $1`, [first.leadId])).status).toBe('DELIVERED');
     expect((await one(`SELECT count(*)::int AS n FROM deliveries WHERE lead_allocation_id = $1`, [first.id])).n).toBe(1);
+    // History dates the spend at the unlock, not at the offer (found in the production test: 13:02 vs 13:42).
+    await q(`ALTER TABLE lead_allocations DISABLE TRIGGER USER`);
+    await q(`UPDATE lead_allocations SET created_at = created_at - interval '40 minutes' WHERE id = $1`, [first.id]);
+    await q(`ALTER TABLE lead_allocations ENABLE TRIGGER USER`);
+    const spent = await one(`SELECT t.occurred_at, a.decided_at, a.created_at FROM buyer_transactions t JOIN lead_allocations a ON a.id = t.lead_allocation_id
+                              WHERE t.kind = 'CREDIT_SPENT' AND a.id = $1`, [first.id]);
+    expect(spent.occurred_at).toEqual(spent.decided_at);
+    expect(spent.occurred_at).not.toEqual(spent.created_at);
 
     // 5-6. Offer a second lead and decline it: nothing spent, no package attached.
     const second = await confirmedOffer(t);
