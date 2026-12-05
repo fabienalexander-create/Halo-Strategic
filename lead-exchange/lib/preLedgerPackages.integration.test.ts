@@ -191,6 +191,15 @@ describe.skipIf(!adminUrl)('pre-ledger packages (real Postgres)', () => {
     expect(direct.expires_at).not.toBeNull();
   });
 
+  it('accepts a £0 package (internal test) but still refuses a missing, negative or non-numeric amount', async () => {
+    const zero = await recordViaRoute({ ...base(), amount_paid: 0, leads_included: 1 });
+    expect(zero.status).toBe(201);
+    for (const amount_paid of [undefined, -1, '10', null]) {
+      const bad = await recordViaRoute({ ...base(), amount_paid });
+      expect(bad.status).toBe(400);
+    }
+  });
+
   it('never lets how a package was recorded be changed afterwards', async () => {
     const { body } = await recordViaRoute(preLedger());
     await expect(q(`UPDATE buyer_packages SET recorded_as_pre_ledger = false WHERE id = $1`, [body.id])).rejects.toThrow(/cannot be changed/);

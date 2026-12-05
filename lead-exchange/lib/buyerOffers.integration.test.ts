@@ -407,6 +407,76 @@ describe.skipIf(!adminUrl)('buyer dashboard stage 3: credit offers (real Postgre
     });
   });
 
+  it('the admin add-lead form can enter two leads in a row with the optional fields left blank', async () => {
+    // Exactly what LeadsQueue posts: blank inputs arrive as empty strings, not missing. Found when the
+    // second test lead of the Stage 3 production test failed with a 500.
+    const { POST } = await import('../app/api/admin/leads/route');
+    const form = (n: number) => ({ industry_slug: 'spray_foam_removal', homeowner_name: `Blank Fields ${n}`, mobile: '', email: `blank${n}@homeowner.example.test`,
+      property_type: 'Test', postcode: 'ZZ99 9ZZ', service_requirement: 'Test', source: 'Stage 3 test', meta_lead_id: '', lead_type: 'VERIFIED_ENQUIRY' });
+    const first = await POST(req('/api/admin/leads', { body: form(1) }));
+    const second = await POST(req('/api/admin/leads', { body: form(2) }));
+    expect([first.status, second.status]).toEqual([201, 201]);
+    const rows = await q(`SELECT meta_lead_id, homeowner_contact->>'mobile' AS mobile FROM leads WHERE homeowner_name LIKE 'Blank Fields %'`);
+    expect(rows).toEqual([{ meta_lead_id: null, mobile: null }, { meta_lead_id: null, mobile: null }]);
+  });
+
+  it('production dress rehearsal: £0 one-credit test package, one unlock, one decline, switch off, everything reconciles', async () => {
+    // Mirrors docs/STAGE3_PRODUCTION_TEST.md step for step, through the same routes the admin and buyer screens call.
+    const t = (await one(
+      `INSERT INTO buyers (company_name, contact_name, contact_email, telephone, industry_id, application_status, application_reference,
+         agreed_price_per_lead, exclusivity_arrangement, agreed_weekly_capacity, coverage_type, onboarding_call_completed_at, onboarding_call_conducted_by)
+       VALUES ('TEST - Verification (ignore)', 'Test', 'rehearsal@buyer.example.test', '07700900000', $1, 'ACTIVE', 'HLX-BYR-REHEARSAL',
+         85, 'shared', 10, 'national', now(), 'x') RETURNING id`, [industryId])).id as number;
+    const { createBuyerSessionToken } = await import('./buyerSession');
+    const u = await one(`INSERT INTO buyer_users (buyer_id, email, full_name, added_by) VALUES ($1, 'rehearsal@user.example.test', 'Test User', 'x') RETURNING id, session_version`, [t]);
+    const cookie = createBuyerSessionToken({ id: u.id, buyerId: t, email: 'rehearsal@user.example.test', sessionVersion: u.session_version });
+
+    // 1. £0 package with one credit, through the admin route.
+    const { POST: recordPackage } = await import('../app/api/admin/buyer-packages/route');
+    const rec = await recordPackage(req('/api/admin/buyer-packages', { body: {
+      buyer_id: t, amount_paid: 0, leads_included: 1, transaction_reference: 'TEST-NOT-A-PAYMENT-REHEARSAL-001', paid_at: new Date().toISOString() } }));
+    expect(rec.status).toBe(201);
+    const pkg = (await one(`SELECT id FROM buyer_packages WHERE buyer_id = $1`, [t])).id as number;
+    expect(await credits(pkg)).toBe(1);
+
+    // 2. Switch Stage 3 on for this buyer only.
+    const { POST: setSwitch } = await import('../app/api/admin/buyer-dashboard-unlock/route');
+    expect((await setSwitch(req('/api/admin/buyer-dashboard-unlock', { body: { buyer_id: t, enabled: true } }))).status).toBe(200);
+
+    // 3-4. Offer one lead and unlock it: exactly one credit spent, details released to this buyer.
+    const first = await confirmedOffer(t);
+    const unlocked = await act('unlock', first.id, cookie);
+    expect(unlocked.status).toBe(200);
+    expect(await credits(pkg)).toBe(0);
+    expect(await one(`SELECT status, package_id, accepted_by_buyer_user_id FROM lead_allocations WHERE id = $1`, [first.id]))
+      .toMatchObject({ status: 'PURCHASED', package_id: pkg, accepted_by_buyer_user_id: u.id });
+    expect((await one(`SELECT status FROM leads WHERE id = $1`, [first.leadId])).status).toBe('DELIVERED');
+    expect((await one(`SELECT count(*)::int AS n FROM deliveries WHERE lead_allocation_id = $1`, [first.id])).n).toBe(1);
+
+    // 5-6. Offer a second lead and decline it: nothing spent, no package attached.
+    const second = await confirmedOffer(t);
+    expect((await act('decline', second.id, cookie)).status).toBe(200);
+    expect(await credits(pkg)).toBe(0);
+    expect(await one(`SELECT status, package_id FROM lead_allocations WHERE id = $1`, [second.id])).toMatchObject({ status: 'DECLINED', package_id: null });
+
+    // 7. Switch Stage 3 off again.
+    expect((await setSwitch(req('/api/admin/buyer-dashboard-unlock', { body: { buyer_id: t, enabled: false } }))).status).toBe(200);
+    expect((await one(`SELECT dashboard_unlock_enabled FROM buyers WHERE id = $1`, [t])).dashboard_unlock_enabled).toBe(false);
+
+    // 8. Reconcile: balance, history and audit trail all agree.
+    const bal = await one(`SELECT leads_included, leads_used, credits_remaining, amount_paid FROM package_balances WHERE buyer_package_id = $1`, [pkg]);
+    expect(bal).toMatchObject({ leads_included: 1, leads_used: 1, credits_remaining: 0 });
+    expect(Number(bal.amount_paid)).toBe(0);
+    const hist = await q(`SELECT kind, credits, amount FROM buyer_transactions WHERE buyer_id = $1 ORDER BY occurred_at, kind`, [t]);
+    expect(hist.map((h: { kind: string }) => h.kind).sort()).toEqual(['CREDIT_SPENT', 'PACKAGE_PURCHASED']);
+    expect(hist.reduce((s: number, h: { credits: number }) => s + Number(h.credits), 0)).toBe(0);
+    const audit = (await q(`SELECT action FROM audit_log WHERE (entity_type = 'buyer' AND entity_id = $1)
+                              OR (entity_type = 'buyer_package' AND entity_id = $2)
+                              OR (entity_type = 'lead_allocation' AND entity_id IN ($3, $4)) ORDER BY id`, [t, pkg, first.id, second.id]))
+      .map((r: { action: string }) => r.action);
+    expect(audit).toEqual(expect.arrayContaining(['BUYER_PACKAGE_RECORDED', 'BUYER_DASHBOARD_UNLOCK_SET', 'CREDIT_OFFER_UNLOCKED', 'CREDIT_OFFER_DECLINED']));
+  });
+
   it('after everything, every package still reconciles: history credits = credits remaining', async () => {
     const rows = await q(`
       SELECT pb.buyer_package_id, pb.credits_remaining, coalesce(sum(t.credits), 0)::int AS history_sum

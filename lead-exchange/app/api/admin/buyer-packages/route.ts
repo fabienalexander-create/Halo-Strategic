@@ -1,5 +1,6 @@
 import { getDatabase } from '@netlify/database';
 import { NextRequest, NextResponse } from 'next/server';
+import { sendCreditsAdded } from '../../../../lib/buyerOnboardingEmail';
 import { requireAdmin } from '../../../../lib/requireAdmin';
 
 interface Body {
@@ -43,7 +44,8 @@ export async function POST(req: NextRequest) {
   if (!body.buyer_id) {
     return NextResponse.json({ error: 'buyer_id is required.' }, { status: 400 });
   }
-  if (!body.amount_paid || body.amount_paid < 0) {
+  // 0 is allowed (an internal test package records no money); missing, negative or non-numeric is not.
+  if (typeof body.amount_paid !== 'number' || !Number.isFinite(body.amount_paid) || body.amount_paid < 0) {
     return NextResponse.json({ error: 'amount_paid must be a non-negative number.' }, { status: 400 });
   }
   if (!body.leads_included || body.leads_included <= 0) {
@@ -144,7 +146,10 @@ export async function POST(req: NextRequest) {
 
     // expires_at is set by the database: six months (or the package definition's validity) after
     // verification (credits ledger, 2026-11-26).
-    return NextResponse.json({ id: packageId, lead_type: leadType, expires_at: inserted[0].expires_at }, { status: 201 });
+    // "Credits added" to the buyer: only now, after the owner has checked Tide and recorded the
+    // package. Off unless BUYER_ONBOARDING_EMAILS_ENABLED=true; never throws.
+    const creditsEmail = await sendCreditsAdded(db, packageId);
+    return NextResponse.json({ id: packageId, lead_type: leadType, expires_at: inserted[0].expires_at, credits_email: creditsEmail }, { status: 201 });
   } catch (err) {
     console.error('Recording buyer package failed', err);
     return NextResponse.json({ error: 'Failed to record package.' }, { status: 500 });
