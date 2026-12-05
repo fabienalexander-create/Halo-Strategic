@@ -9,6 +9,7 @@ import { categoryLabel } from './industries';
 import { leadReference } from './buyerDashboard';
 import { sendHomeownerMatched } from './homeownerEmail';
 import { sendCreditsRunningLowIfNeeded } from './buyerOnboardingEmail';
+import { dashboardUrlForAllocation } from './buyerDashboardLink';
 
 type Db = { sql: (strings: TemplateStringsArray, ...values: unknown[]) => PromiseLike<Array<Record<string, unknown>>>; pool: Pool };
 
@@ -27,6 +28,7 @@ async function afterUnlock(db: Db, allocationId: number, leadId: number, company
         leadReference: ref, industryLabel: categoryLabel(l.slug), homeownerName: l.homeowner_name,
         phone: l.homeowner_contact?.mobile ?? '', email: l.homeowner_contact?.email ?? '',
         postcode: l.postcode, propertyType: l.property_type, serviceRequirement: l.service_requirement,
+        dashboardUrl: await dashboardUrlForAllocation(db, allocationId),
       }),
     });
     const admins = (await db.sql`SELECT email FROM admin_users ORDER BY id`).map((r) => r.email as string).join(',');

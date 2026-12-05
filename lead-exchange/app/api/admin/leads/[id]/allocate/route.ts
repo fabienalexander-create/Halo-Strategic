@@ -7,6 +7,7 @@ import { categoryLabel, isConfiguredIndustrySlug } from '../../../../../../lib/i
 import { sendHomeownerMatched } from '../../../../../../lib/homeownerEmail';
 import { sendCreditsRunningLowIfNeeded } from '../../../../../../lib/buyerOnboardingEmail';
 import { notifyBuyerOfOutcome } from '../../../../../../lib/buyerProblemReports';
+import { dashboardUrlForAllocation } from '../../../../../../lib/buyerDashboardLink';
 
 interface Body {
   buyer_id?: number;
@@ -439,6 +440,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         leadReference, industryLabel, postcode: lead.postcode, propertyType: lead.property_type,
         serviceRequirement: lead.service_requirement, currency: 'GBP', price: agreedPrice,
         packageCovered, paymentReference, paymentLink: body.payment_link ?? null, replacementForReference, appointment,
+        dashboardUrl: await dashboardUrlForAllocation(db, allocationId),
       }),
     });
     if (adminEmails) {
@@ -478,7 +480,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
             leadReference, industryLabel, homeownerName: lead.homeowner_name,
             phone: lead.homeowner_contact?.mobile ?? '', email: lead.homeowner_contact?.email ?? '',
             postcode: lead.postcode, propertyType: lead.property_type, serviceRequirement: lead.service_requirement,
-            appointment,
+            appointment, dashboardUrl: await dashboardUrlForAllocation(db, allocationId),
           }),
         });
         if (adminEmails) {

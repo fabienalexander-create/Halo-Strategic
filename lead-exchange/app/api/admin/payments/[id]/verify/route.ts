@@ -6,6 +6,7 @@ import { leadUnlockedEmail, internalReleaseCopyEmail } from '../../../../../../l
 import { categoryLabel } from '../../../../../../lib/industries';
 import { appointmentFromRow } from '../../../../../../lib/appointments';
 import { sendHomeownerMatched } from '../../../../../../lib/homeownerEmail';
+import { dashboardUrlForAllocation } from '../../../../../../lib/buyerDashboardLink';
 
 interface Body {
   transaction_reference?: string;
@@ -152,7 +153,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
           leadReference, industryLabel, homeownerName: row.homeowner_name,
           phone: row.homeowner_contact?.mobile ?? '', email: row.homeowner_contact?.email ?? '',
           postcode: row.postcode, propertyType: row.property_type, serviceRequirement: row.service_requirement,
-          appointment,
+          appointment, dashboardUrl: await dashboardUrlForAllocation(db, row.lead_allocation_id),
         }),
       });
 
