@@ -41,6 +41,11 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });
   }
+  // The admin form sends blank inputs as empty strings. Store them as NULL: an empty meta_lead_id
+  // would otherwise take the unique Meta ID slot and make every later manual lead fail.
+  for (const [k, v] of Object.entries(body)) {
+    if (typeof v === 'string' && v.trim() === '') (body as Record<string, unknown>)[k] = undefined;
+  }
 
   const missing = REQUIRED_FIELDS.filter((f) => !body[f]);
   if (missing.length > 0) {
@@ -96,7 +101,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ lead_id: leadId, reference: `HLX-LEAD-${String(leadId).padStart(6, '0')}`, status: 'QUALIFIED', lead_type: leadType }, { status: 201 });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    if (message.includes('uq_leads_meta_lead_id')) {
+    const cause = err instanceof Error && err.cause instanceof Error ? err.cause.message : '';
+    if (message.includes('uq_leads_meta_lead_id') || cause.includes('uq_leads_meta_lead_id')) {
       return NextResponse.json({ error: 'A lead with this Meta lead ID already exists.' }, { status: 409 });
     }
     console.error('Manual lead entry failed', err);
