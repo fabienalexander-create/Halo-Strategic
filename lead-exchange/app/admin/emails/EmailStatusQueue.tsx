@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { apiPath } from '../../../lib/basePath';
 
 interface EmailRow {
-  kind: 'application' | 'lead';
+  kind: 'application' | 'lead' | 'onboarding' | 'report';
   id: number;
   email_type: string;
   recipient: string;
@@ -171,7 +171,7 @@ export default function EmailStatusQueue() {
             <tbody>
               {rows.map((r) => {
                 const key = `${r.kind}-${r.id}`;
-                const canRetry = (r.status === 'FAILED' || r.status === 'PENDING') && !(r.send_claimed_at && !r.outcome_unknown);
+                const canRetry = (r.kind === 'application' || r.kind === 'lead') && (r.status === 'FAILED' || r.status === 'PENDING') && !(r.send_claimed_at && !r.outcome_unknown);
                 return (
                   <tr key={key} style={{ borderBottom: '1px solid var(--border)', opacity: r.status === 'SUPERSEDED' ? 0.6 : 1 }}>
                     <td style={{ padding: '10px 8px' }}>

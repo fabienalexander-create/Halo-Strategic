@@ -380,6 +380,37 @@ describe.skipIf(!adminUrl)('buyer onboarding emails (real Postgres)', () => {
     });
   });
 
+  it('an existing buyer (activated before these emails) never gets "You\'re live" or the reminder, even with no package recorded', async () => {
+    const { sendStarterPackReminders, sendStarterPackReminder, sendBuyerLive } = await mod();
+    const b = await pendingBuyer();
+    await activate(b.ref);
+    await q(`UPDATE buyers SET went_active_at = '2026-11-07T12:00:00Z' WHERE id = $1`, [b.id]); // like James
+    holder.sent.length = 0;
+    const saved = await setStarterPack(b.ref, { leads: 5, amount: 400, payment_url: PAY_LINK });
+    expect(saved.status).toBe(200);
+    expect(saved.body.live_email).toEqual({ sent: false, reason: 'existing buyer (activated before onboarding emails)' });
+    // Even if a "You're live" row exists from before this rule (James, 6 Dec), no reminder follows.
+    await q(`INSERT INTO buyer_onboarding_emails (buyer_id, email_type, period_key, recipient, status, sent_at)
+             VALUES ($1, 'BUYER_LIVE', 'once', 'x@buyer.example.test', 'SENT', now() - interval '5 days')`, [b.id]);
+    await sendStarterPackReminders(holder.db as never);
+    expect(await sendStarterPackReminder(holder.db as never, b.id)).toEqual({ sent: false, reason: 'existing buyer (activated before onboarding emails)' });
+    expect(await sendBuyerLive(holder.db as never, b.id)).toEqual({ sent: false, reason: 'existing buyer (activated before onboarding emails)' });
+    expect(holder.sent).toHaveLength(0);
+  });
+
+  it('onboarding emails show in the admin email log, without a retry', async () => {
+    const b = await pendingBuyer();
+    await setStarterPack(b.ref);
+    await activate(b.ref);
+    const { GET } = await import('../app/api/admin/emails/route');
+    const res = await GET(new NextRequest(`${ORIGIN}/api/admin/emails`));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    const row = body.emails.find((e: { kind: string; reference: string }) => e.kind === 'onboarding' && e.reference === b.ref);
+    expect(row).toMatchObject({ email_type: 'BUYER_LIVE', status: 'SENT' });
+    expect(body.counts.SENT).toBeGreaterThan(0);
+  });
+
   it('the documented rollback removes the new table and columns cleanly', async () => {
     const sql = readFileSync(join(migrationsDir, '20261205100000_buyer_onboarding_emails.sql'), 'utf8')
       .split('-- Rollback (safe at any time; nothing references the table):')[1].split('\n\n')[0]

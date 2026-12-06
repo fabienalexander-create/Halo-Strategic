@@ -22,6 +22,11 @@ export type OnboardingResult = { sent: true } | { sent: false; reason: string };
 const FROM_ADDRESS = 'Halo Strategic <hello@halostrategic.com>';
 const REPLY_TO = 'hello@halostrategic.com';
 export const REMINDER_AFTER_DAYS = 3;
+// "You're live" and the starter pack reminder are for NEW buyers only: those activated after these
+// emails were switched on in production (5 Dec 2026, 14:02 UTC). An existing buyer (activated
+// earlier) never gets them, even if no package has been recorded for them yet (James, 6 Dec).
+export const NEW_BUYERS_ACTIVATED_FROM = '2026-12-05T14:00:00Z';
+const isNewBuyer = (wentActiveAt: unknown) => !!wentActiveAt && new Date(wentActiveAt as string).getTime() >= Date.parse(NEW_BUYERS_ACTIVATED_FROM);
 const LEAD_TYPE_LABEL: Record<string, string> = { VERIFIED_ENQUIRY: 'Verified enquiry', BOOKED_APPOINTMENT: 'Booked appointment' };
 
 export function buyerOnboardingEmailsEnabled(): boolean {
@@ -105,6 +110,7 @@ export function sendBuyerLive(db: Db, buyerId: number): Promise<OnboardingResult
   return guarded(async () => {
     const b = await activeBuyer(db, buyerId);
     if (!b) return { sent: false, reason: 'buyer is not active' };
+    if (!isNewBuyer(b.went_active_at)) return { sent: false, reason: 'existing buyer (activated before onboarding emails)' };
     if (!b.starter_pack_payment_url) return { sent: false, reason: 'no starter pack set' };
     if (b.agreed_price_per_lead === null || !b.exclusivity_arrangement) return { sent: false, reason: 'commercial terms incomplete' };
     const coverage = coverageSummary(b);
@@ -136,6 +142,7 @@ export async function sendStarterPackReminders(db: Db): Promise<{ sent: number; 
      WHERE e.email_type = 'BUYER_LIVE' AND e.status = 'SENT'
        AND e.sent_at <= now() - make_interval(days => ${REMINDER_AFTER_DAYS})
        AND b.application_status = 'ACTIVE' AND b.starter_pack_payment_url IS NOT NULL
+       AND b.went_active_at >= ${NEW_BUYERS_ACTIVATED_FROM}::timestamptz
        AND NOT EXISTS (SELECT 1 FROM buyer_packages p WHERE p.buyer_id = e.buyer_id)
        AND NOT EXISTS (SELECT 1 FROM buyer_onboarding_emails r WHERE r.buyer_id = e.buyer_id AND r.email_type = 'STARTER_PACK_REMINDER')
      ORDER BY e.buyer_id LIMIT 50`;
@@ -150,6 +157,7 @@ export function sendStarterPackReminder(db: Db, buyerId: number): Promise<Onboar
   return guarded(async () => {
     const b = await activeBuyer(db, buyerId);
     if (!b) return { sent: false, reason: 'buyer is not active' };
+    if (!isNewBuyer(b.went_active_at)) return { sent: false, reason: 'existing buyer (activated before onboarding emails)' };
     if (!b.starter_pack_payment_url) return { sent: false, reason: 'no starter pack set' };
     const pkgs = await db.sql`SELECT 1 FROM buyer_packages WHERE buyer_id = ${buyerId} LIMIT 1`;
     if (pkgs.length > 0) return { sent: false, reason: 'package already recorded' };
