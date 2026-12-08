@@ -4,6 +4,7 @@ import { secretMatches } from '../../../../lib/smsWebhookAuth';
 import { HOMEOWNER_CONSENT_CONFIG, categoryLabel, isConfiguredIndustrySlug } from '../../../../lib/industries';
 import { buyerCoversPostcode } from '../../../../lib/buyerMatching';
 import { attemptSync, buildLeadRowValues } from '../../../../lib/sheetsSync';
+import { sendHomeownerFollowUp } from '../../../../lib/homeownerEmail';
 import { buildFollowUpUrl, generateFollowUpToken, isFollowUpIndustry } from '../../../../lib/metaFollowUpToken';
 import { normalizeOwnershipAnswer, type OwnershipStatus } from '../../../../lib/ownershipAnswer';
 import { metaFollowUpSmsEnabled, queueMetaFollowUp, sqlFromClient } from '../../../../lib/smsVerification';
@@ -405,6 +406,13 @@ export async function POST(req: NextRequest) {
       } catch (sendErr) {
         console.error('Meta follow-up SMS send failed', sendErr instanceof Error ? sendErr.message : 'unknown');
       }
+    }
+
+    // SMS is off (Fabien, 2026-12-08), so the homeowner gets their link by email instead. Only when
+    // no text was queued: the sender mints its own link for a text, which would replace this one.
+    // Never throws; the homeowner email switch and every condition are checked inside.
+    if (followUp && !followUpSmsQueued && leadId !== null && isFollowUpIndustry(industrySlug)) {
+      await sendHomeownerFollowUp(db, leadId, followUp.rawToken, buildFollowUpUrl(followUp.rawToken, industrySlug));
     }
 
     // follow_up_url carries a raw token that is never written to the database (see above). When a
