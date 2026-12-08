@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { apiPath } from '../../../lib/basePath';
 import { HOMEOWNER_CONSENT_CONFIG, SMS_VERIFICATION_NOTICE } from '../../../lib/industries';
+import { trackFormSuccess } from '../../../lib/analytics';
 
 type Answers = Record<string, string | boolean | undefined>;
 
@@ -85,6 +86,7 @@ export default function RequestQuoteForm() {
         setSubmitting(false);
         return;
       }
+      trackFormSuccess('lx-solar-battery-quote');
       setResult({ reference: data.reference });
     } catch {
       setError('Submission failed — please check your connection and try again.');

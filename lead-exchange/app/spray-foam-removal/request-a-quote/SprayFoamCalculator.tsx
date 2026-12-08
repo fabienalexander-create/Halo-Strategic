@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { apiPath } from '../../../lib/basePath';
 import { HOMEOWNER_CONSENT_CONFIG } from '../../../lib/industries';
 import { estimateRemovalCost, isPostcodeInServiceArea, GENERIC_INDUSTRY_ESTIMATE, type Bedrooms } from '../../../lib/sprayFoamEstimate';
+import { trackFormSuccess } from '../../../lib/analytics';
 
 type Answers = Record<string, string | boolean | undefined>;
 
@@ -379,6 +380,7 @@ export default function SprayFoamCalculator() {
         setSubmitting(false);
         return;
       }
+      trackFormSuccess('lx-spray-foam-quote');
       setResult({ reference: data.reference });
     } catch {
       setError('Submission failed — please check your connection and try again.');

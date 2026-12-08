@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Script from 'next/script';
 import { apiPath } from '../../../lib/basePath';
 import { LIVE_CATEGORIES } from '../../../lib/industries';
+import { trackFormSuccess } from '../../../lib/analytics';
 
 // Exposed to the browser only when Fabien has actually configured a site key (Next.js inlines
 // NEXT_PUBLIC_ vars at build time) -- the widget simply doesn't render without one, so the form
@@ -134,6 +135,7 @@ export default function RegisterInterestForm() {
         }
         return;
       }
+      trackFormSuccess('lx-buyer-register-interest');
       setResult({ reference: data.reference });
     } catch {
       setError('Submission failed — please check your connection and try again.');

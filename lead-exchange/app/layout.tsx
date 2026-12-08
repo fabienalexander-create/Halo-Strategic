@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import './globals.css';
+import CookieConsentGtm from './components/CookieConsentGtm';
 
 export const metadata: Metadata = {
   title: 'Halo Lead Exchange',
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
+        <CookieConsentGtm />
         <div className="top-bar">
           <Link href="/" className="wordmark">
             HALO STRATEGIC
