@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { apiPath } from '../../lib/basePath';
 import { BUYER_REPLACEMENT_POLICY_CONFIG, INDUSTRY_LABELS, isConfiguredIndustrySlug } from '../../lib/industries';
 import { pickAttributionParams } from '../../lib/attribution';
+import { trackFormSuccess } from '../../lib/analytics';
 
 type Answers = Record<string, string | boolean | number | string[] | undefined>;
 
@@ -196,6 +197,7 @@ export default function BuyerApplicationForm() {
         setSubmitting(false);
         return;
       }
+      trackFormSuccess('lx-buyer-application');
       setResult({ reference: data.application_reference, status: data.application_status });
     } catch {
       setError('Submission failed — please check your connection and try again.');

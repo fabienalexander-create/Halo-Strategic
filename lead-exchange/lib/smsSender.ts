@@ -1,8 +1,8 @@
 import { createHmac } from 'crypto';
 import {
-  MAX_SEND_ATTEMPTS, SqlDb, isWithinSendingHours, metaFollowUpSmsEnabled, metaFollowUpSmsText, verificationSmsText,
+  MAX_SEND_ATTEMPTS, SqlDb, isMetaFollowUpIndustry, isWithinSendingHours, metaFollowUpSmsEnabled, metaFollowUpSmsText, verificationSmsText,
 } from './smsVerification';
-import { FOLLOW_UP_TOKEN_TTL_DAYS, buildFollowUpUrl, generateFollowUpToken, hashFollowUpToken } from './metaFollowUpToken';
+import { FOLLOW_UP_TOKEN_TTL_DAYS, buildFollowUpUrl, generateFollowUpToken, hashFollowUpToken, isFollowUpIndustry } from './metaFollowUpToken';
 import { decryptLinkToken, encryptLinkToken, linkEncryptionKey, linkTokenAad } from './smsLinkCrypto';
 
 // Reference only. Never a phone number, link or message text.
@@ -123,7 +123,7 @@ export async function sendPendingVerifications(
           follow_up_token_hash = ${tokenHash}
         WHERE id = ${row.lead_id} AND status = 'QUALIFICATION_PENDING'
           AND follow_up_token_hash IS NOT NULL AND follow_up_token_used_at IS NULL
-        RETURNING id`;
+        RETURNING id, (SELECT i.slug FROM industries i WHERE i.id = leads.industry_id) AS industry_slug`;
       if (linked.length === 0) {
         await db.sql`
           UPDATE lead_phone_verifications SET status = 'SUPERSEDED', error_message = 'LEAD_NO_LONGER_NEEDS_FOLLOW_UP',
@@ -133,7 +133,19 @@ export async function sendPendingVerifications(
         summary.superseded++;
         continue;
       }
-      text = metaFollowUpSmsText(buildFollowUpUrl(rawToken));
+      // The text and its link are worded for the lead's own industry. Only industries queued by
+      // queueMetaFollowUp can reach here, so anything else is closed unsent rather than guessed.
+      const industry = linked[0].industry_slug;
+      if (!isMetaFollowUpIndustry(industry) || !isFollowUpIndustry(industry)) {
+        await db.sql`
+          UPDATE lead_phone_verifications SET status = 'FAILED', error_message = 'INDUSTRY_NOT_ELIGIBLE',
+            follow_up_token_enc = NULL, updated_at = now()
+          WHERE id = ${row.id} AND status = 'SENDING'`;
+        await smsAudit(db, 'SMS_META_FOLLOW_UP_INDUSTRY_NOT_ELIGIBLE', row);
+        summary.failed++;
+        continue;
+      }
+      text = metaFollowUpSmsText(buildFollowUpUrl(rawToken, industry), industry);
     } else {
       text = verificationSmsText(row.verification_ref as string);
     }

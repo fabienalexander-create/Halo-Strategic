@@ -246,6 +246,52 @@ describe.skipIf(!adminUrl)('Meta homeowner leads Phase 1 (real Postgres)', () =>
     expect(secondAttempt.status).toBe(410);
   });
 
+  it('solar: a Meta solar lead gets a solar link and is completed with the solar questions and solar consent', async () => {
+    const { POST: completePOST } = await import('../app/api/homeowner-enquiries/complete/route');
+    const ingest = await post({ ...BASE_MAPPED, industry_slug: 'solar_battery', consent_contact: false, reason_for_enquiry: undefined, timeframe: undefined }, 'l:solar-followup');
+    const ingestData = await ingest.json();
+    expect(ingest.status).toBe(201);
+    expect(ingestData.follow_up_url).toMatch(/\/leads-exchange\/solar-battery\/complete\?token=/);
+    const rawToken = new URL(ingestData.follow_up_url).searchParams.get('token');
+
+    const send = (body: Record<string, unknown>, ip: string) => completePOST(new NextRequest('https://example.com/api/homeowner-enquiries/complete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-forwarded-for': ip },
+      body: JSON.stringify({ token: rawToken, consent_contact: true, consent_share_buyer: true, privacy_consent: true, ...body }),
+    }));
+
+    // Spray foam answers don't complete a solar lead, and the failed attempt leaves the link usable.
+    const wrong = await send({ reason_for_enquiry: 'Selling the property', timeframe: 'Within 3 months', preferred_contact_method: 'Phone' }, '198.51.100.31');
+    expect(wrong.status).toBe(400);
+    expect((await wrong.json()).error).toContain('interest_type');
+    const stillOpen = (await pgClient.query(`SELECT follow_up_token_used_at, status FROM leads WHERE id = $1`, [ingestData.lead_id])).rows[0];
+    expect(stillOpen).toEqual({ follow_up_token_used_at: null, status: 'QUALIFICATION_PENDING' });
+
+    const ok = await send({
+      interest_type: 'Both solar panels and battery storage', timeframe: 'Within 1 month', preferred_contact_method: 'Phone',
+      roof_type: 'Pitched roof', foam_type: 'Closed-cell',
+    }, '198.51.100.32');
+    expect(ok.status).toBe(200);
+
+    const after = (await pgClient.query(`SELECT status, consent_record_id, qualification_answers FROM leads WHERE id = $1`, [ingestData.lead_id])).rows[0];
+    expect(after.status).toBe('NEW');
+    expect(after.qualification_answers).toMatchObject({
+      interest_type: 'Both solar panels and battery storage', timeframe: 'Within 1 month', roof_type: 'Pitched roof',
+      existing_solar: null, awaiting_qualification: false, consent_version: '2026-11-18-v0.3',
+    });
+    // Another industry's question sent to this page is ignored, not stored.
+    expect(after.qualification_answers.foam_type ?? null).toBeNull();
+    const consent = (await pgClient.query(`SELECT source, wording_version FROM consent_records WHERE id = $1`, [after.consent_record_id])).rows[0];
+    expect(consent).toEqual({ source: 'solar_battery_homeowner_followup', wording_version: '2026-11-18-v0.3' });
+  });
+
+  it('a lead in an industry without a completion page gets no link from intake', async () => {
+    await pgClient.query(`UPDATE industries SET is_enabled = true WHERE slug = 'roofing'`);
+    const res = await post({ ...BASE_MAPPED, industry_slug: 'roofing', consent_contact: false }, 'l:roofing-nolink');
+    expect(res.status).toBe(201);
+    expect((await res.json()).follow_up_url).toBeNull();
+  });
+
   it('concurrent completion attempts for the same token: only one can ever succeed', async () => {
     const { POST: completePOST } = await import('../app/api/homeowner-enquiries/complete/route');
 

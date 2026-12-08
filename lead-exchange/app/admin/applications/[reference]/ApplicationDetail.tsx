@@ -211,6 +211,9 @@ export default function ApplicationDetail({ reference }: { reference: string }) 
 
   async function saveStarterPack() {
     setActionMessage(null);
+    const isNew = !!buyer?.went_active_at && new Date(String(buyer.went_active_at)).getTime() >= Date.parse('2026-12-05T14:00:00Z');
+    if (status === 'ACTIVE' && isNew && !window.confirm(
+      'This buyer is already active. Saving will email them the "You\'re live" email with this payment link straight away (once only). Save and send?')) return;
     const res = await fetch(apiPath(`/api/admin/applications/${reference}/starter-pack`), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ leads: Number(starterPack.leads), amount: Number(starterPack.amount), payment_url: starterPack.payment_url }),
@@ -394,7 +397,8 @@ export default function ApplicationDetail({ reference }: { reference: string }) 
           <h3 style={{ fontSize: '1rem', marginBottom: 4 }}>Starter pack and payment link</h3>
           <p className="form-note" style={{ textAlign: 'left', marginBottom: 12 }}>
             The pack agreed with this buyer and the Tide payment link you created for exactly that pack. It goes in their
-            &ldquo;You&rsquo;re live&rdquo; email. Saving this records no payment: add credits under Credits only after checking Tide.
+            &ldquo;You&rsquo;re live&rdquo; email, which is sent when you activate a new buyer, or <strong>straight away when you save this for a new buyer who is already active</strong>.
+            Buyers activated before 5 December 2026 never get it. Saving records no payment: add credits under Credits only after checking Tide.
             {buyer.starter_pack_payment_url ? ` Current: ${String(buyer.starter_pack_leads)} leads for £${String(buyer.starter_pack_amount)}.` : ''}
           </p>
           <div className="form-row">

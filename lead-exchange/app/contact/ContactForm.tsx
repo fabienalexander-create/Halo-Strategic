@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { apiPath } from '../../lib/basePath';
+import { trackFormSuccess } from '../../lib/analytics';
 
 export default function ContactForm() {
   const [name, setName] = useState('');
@@ -28,6 +29,7 @@ export default function ContactForm() {
         setSubmitting(false);
         return;
       }
+      trackFormSuccess('lx-contact');
       setSent(true);
     } catch {
       setError('Something went wrong. Please try again.');

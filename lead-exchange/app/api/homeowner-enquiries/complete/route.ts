@@ -1,6 +1,7 @@
 import { getDatabase } from '@netlify/database';
 import { NextRequest, NextResponse } from 'next/server';
 import { HOMEOWNER_CONSENT_CONFIG } from '../../../../lib/industries';
+import { isFollowUpIndustry, type FollowUpIndustry } from '../../../../lib/metaFollowUpToken';
 import { hashFollowUpToken } from '../../../../lib/metaFollowUpToken';
 
 // Completes a Meta-sourced lead that was saved incomplete (app/api/integrations/
@@ -49,6 +50,10 @@ interface CompletePayload {
   preferred_contact_method?: string;
   previous_inspection?: string;
   appointment_availability?: string;
+  // Solar & Battery (same keys as the solar website form).
+  interest_type?: string;
+  roof_type?: string;
+  existing_solar?: string;
   consent_contact?: boolean;
   consent_share_buyer?: boolean;
   privacy_consent?: boolean;
@@ -56,12 +61,21 @@ interface CompletePayload {
   bot_field?: string;
 }
 
-// Exactly the three fields the Meta route marks missing when they're absent -- nothing more is
-// demanded here than what sent the homeowner to this page in the first place. foam_location/
-// foam_type/previous_inspection/appointment_availability stay optional, same as at Meta ingestion.
-const REQUIRED_COMPLETION_FIELDS: (keyof CompletePayload)[] = ['reason_for_enquiry', 'timeframe', 'preferred_contact_method'];
-
-const INDUSTRY_SLUG = 'spray_foam_removal' as const; // the only industry this journey exists for today
+// Per industry: what the page must answer, and the optional extras it may add. Spray foam: exactly
+// the three fields the Meta route marks missing -- foam_location/foam_type/previous_inspection/
+// appointment_availability stay optional, same as at Meta ingestion. Solar & Battery (added
+// 2026-12-08): "what are you interested in" takes the place of the reason question, with the solar
+// website form's own keys, so a completed Meta solar lead reads like a website solar lead.
+const COMPLETION_FIELDS: Record<FollowUpIndustry, { required: (keyof CompletePayload)[]; optional: (keyof CompletePayload)[] }> = {
+  spray_foam_removal: {
+    required: ['reason_for_enquiry', 'timeframe', 'preferred_contact_method'],
+    optional: ['foam_location', 'foam_type', 'previous_inspection', 'appointment_availability'],
+  },
+  solar_battery: {
+    required: ['interest_type', 'timeframe', 'preferred_contact_method'],
+    optional: ['roof_type', 'existing_solar', 'appointment_availability'],
+  },
+};
 
 export async function POST(req: NextRequest) {
   const ip = req.headers.get('x-nf-client-connection-ip') ?? req.headers.get('x-forwarded-for') ?? 'unknown';
@@ -85,12 +99,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Missing or invalid token.' }, { status: 400 });
   }
 
-  for (const field of REQUIRED_COMPLETION_FIELDS) {
-    if (!body[field]) {
-      return NextResponse.json({ error: `Missing required field: ${field}` }, { status: 400 });
-    }
-  }
-
   // Three separate, required consents -- never bundled into one checkbox (Privacy Policy §3:
   // "Your separate, specific consent to sharing. Not bundled with anything else"). Wording
   // reused verbatim from app/api/homeowner-enquiries/route.ts.
@@ -107,7 +115,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'You must confirm you have read the Privacy Policy.' }, { status: 400 });
   }
 
-  const consentConfig = HOMEOWNER_CONSENT_CONFIG[INDUSTRY_SLUG];
   const tokenHash = hashFollowUpToken(body.token);
 
   const db = getDatabase();
@@ -115,19 +122,19 @@ export async function POST(req: NextRequest) {
   try {
     await client.query('BEGIN');
 
-    // Atomic claim: only a request that finds the token unused and unexpired, right now, can set
-    // follow_up_token_used_at and get a row back. A second, concurrent request for the same
-    // token either waits on this row's lock and then finds used_at already set (0 rows), or -- if
-    // it arrives after this transaction commits -- simply finds 0 rows matching IS NULL. Either
-    // way, only one submission can ever win a given token.
-    const claimed = await client.query(
-      `UPDATE leads SET follow_up_token_used_at = now()
-       WHERE follow_up_token_hash = $1 AND follow_up_token_used_at IS NULL AND follow_up_token_expires_at > now()
-       RETURNING id, qualification_answers, consent_record_id`,
+    // Find the lead first, locked, so its industry decides which questions are required before the
+    // link is spent: a validation error must never use up the homeowner's single-use link. FOR
+    // UPDATE makes a second, concurrent request for the same token wait here, then re-check the
+    // row after this transaction commits and find follow_up_token_used_at set (0 rows). Either way,
+    // only one submission can ever win a given token.
+    const found = await client.query(
+      `SELECT l.id, i.slug AS industry_slug FROM leads l JOIN industries i ON i.id = l.industry_id
+       WHERE l.follow_up_token_hash = $1 AND l.follow_up_token_used_at IS NULL AND l.follow_up_token_expires_at > now()
+       FOR UPDATE OF l`,
       [tokenHash]
     );
 
-    if (claimed.rows.length === 0) {
+    if (found.rows.length === 0) {
       await client.query('ROLLBACK');
       // Deliberately one uniform response for "no such token", "already used" and "expired" --
       // nothing here helps an enumeration attempt distinguish those cases, and a genuine
@@ -136,6 +143,34 @@ export async function POST(req: NextRequest) {
         { error: 'This link is no longer valid. It may have expired or already been used.' },
         { status: 410 }
       );
+    }
+
+    const industrySlug = found.rows[0].industry_slug as string;
+    if (!isFollowUpIndustry(industrySlug)) {
+      await client.query('ROLLBACK');
+      console.error(`Lead ${found.rows[0].id} is ${industrySlug}, which has no completion page.`);
+      return NextResponse.json({ error: 'This enquiry cannot be completed online. Please contact us.' }, { status: 409 });
+    }
+    const fields = COMPLETION_FIELDS[industrySlug];
+    for (const field of fields.required) {
+      if (!body[field]) {
+        await client.query('ROLLBACK');
+        return NextResponse.json({ error: `Missing required field: ${field}` }, { status: 400 });
+      }
+    }
+    const consentConfig = HOMEOWNER_CONSENT_CONFIG[industrySlug];
+
+    const claimed = await client.query(
+      `UPDATE leads SET follow_up_token_used_at = now()
+       WHERE id = $1 AND follow_up_token_used_at IS NULL
+       RETURNING id, qualification_answers, consent_record_id`,
+      [found.rows[0].id]
+    );
+
+    if (claimed.rows.length === 0) {
+      // Can't happen while the row lock is held; kept so a future change can't fail open.
+      await client.query('ROLLBACK');
+      return NextResponse.json({ error: 'This link is no longer valid. It may have expired or already been used.' }, { status: 410 });
     }
 
     const leadId = claimed.rows[0].id as number;
@@ -156,7 +191,7 @@ export async function POST(req: NextRequest) {
       `INSERT INTO consent_records (wording_version, source, purpose, named_recipient_or_category, lead_id)
        VALUES ($1, $2, 'Contact about enquiry and share with one or more suitable buyers', $3, $4)
        RETURNING id`,
-      [consentConfig.consentVersion, 'spray_foam_removal_homeowner_followup', consentConfig.namedRecipientOrCategory, leadId]
+      [consentConfig.consentVersion, `${industrySlug}_homeowner_followup`, consentConfig.namedRecipientOrCategory, leadId]
     );
     const consentRecordId = consentResult.rows[0].id as number;
 
@@ -167,19 +202,17 @@ export async function POST(req: NextRequest) {
       ? (existingAnswers.review_reasons as string[]).filter((r) => r !== 'awaiting_qualification')
       : [];
 
+    // Only this industry's own questions are taken from the body. Spray foam keeps the key the
+    // Meta route already used on this row (reason_for_enquiry), not the website form's own
+    // 'reason_for_removal' name, so one lead never ends up with two differently-named answers to
+    // the same question. Optional answers fall back to anything already on the row.
+    const industryAnswers: Record<string, unknown> = {};
+    for (const field of fields.required) industryAnswers[field] = body[field];
+    for (const field of fields.optional) industryAnswers[field] = body[field] ?? existingAnswers[field] ?? null;
+
     const mergedAnswers = {
       ...existingAnswers,
-      foam_location: body.foam_location ?? existingAnswers.foam_location ?? null,
-      foam_type: body.foam_type ?? existingAnswers.foam_type ?? null,
-      // Kept under the same key the Meta route already used on this row (reason_for_enquiry),
-      // not the website form's own 'reason_for_removal' name, so one lead never ends up with two
-      // differently-named answers to the same question. The two ingestion routes' field naming
-      // is otherwise unrelated to this change and is left as-is.
-      reason_for_enquiry: body.reason_for_enquiry,
-      timeframe: body.timeframe,
-      preferred_contact_method: body.preferred_contact_method,
-      previous_inspection: body.previous_inspection ?? existingAnswers.previous_inspection ?? null,
-      appointment_availability: body.appointment_availability ?? existingAnswers.appointment_availability ?? null,
+      ...industryAnswers,
       consent_contact: true,
       consent_share_buyer: true,
       privacy_consent: true,
