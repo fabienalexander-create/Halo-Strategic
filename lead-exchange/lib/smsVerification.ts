@@ -64,9 +64,18 @@ export function verificationSmsText(ref: string): string {
 
 export type SmsPurpose = 'PHONE_VERIFICATION' | 'META_FOLLOW_UP';
 
-// Industries whose Meta homeowner leads may be sent the follow-up text. The approved wording names
-// spray foam removal explicitly, so any other industry needs its own approved wording first.
-export const META_FOLLOW_UP_INDUSTRIES: ReadonlySet<string> = new Set<string>(['spray_foam_removal']);
+// Industries whose Meta homeowner leads may be sent the follow-up text, each with the words that
+// name the enquiry in the approved template. Any other industry needs its own approved wording
+// first. Solar & Battery added 2026-12-08 at Fabien's request ("add solar"), same template.
+export const META_FOLLOW_UP_ENQUIRY_WORDS = {
+  spray_foam_removal: 'spray foam removal',
+  solar_battery: 'solar panel and battery',
+} as const;
+export type MetaFollowUpIndustry = keyof typeof META_FOLLOW_UP_ENQUIRY_WORDS;
+export const META_FOLLOW_UP_INDUSTRIES: ReadonlySet<string> = new Set<string>(Object.keys(META_FOLLOW_UP_ENQUIRY_WORDS));
+export function isMetaFollowUpIndustry(slug: unknown): slug is MetaFollowUpIndustry {
+  return typeof slug === 'string' && META_FOLLOW_UP_INDUSTRIES.has(slug);
+}
 
 // A queued follow-up that hasn't gone out within this window is expired rather than sent late.
 // Long enough to span one night of quiet hours plus a few retries; short enough that a homeowner is
@@ -81,8 +90,8 @@ export function metaFollowUpSmsEnabled(): boolean {
   return process.env.SMS_VERIFICATION_ENABLED === 'true' && process.env.META_FOLLOW_UP_SMS_ENABLED === 'true';
 }
 
-export function metaFollowUpSmsText(followUpUrl: string): string {
-  return `Halo Strategic: thanks for your spray foam removal enquiry. Please complete your details here: ${followUpUrl}\nIf an installer covers your area, they may contact you directly. Reply STOP to opt out.`;
+export function metaFollowUpSmsText(followUpUrl: string, industry: MetaFollowUpIndustry = 'spray_foam_removal'): string {
+  return `Halo Strategic: thanks for your ${META_FOLLOW_UP_ENQUIRY_WORDS[industry]} enquiry. Please complete your details here: ${followUpUrl}\nIf an installer covers your area, they may contact you directly. Reply STOP to opt out.`;
 }
 
 // True between 08:00 (inclusive) and 20:00 (exclusive) UK local time, BST or GMT as applicable.

@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { apiPath } from '../../../lib/basePath';
-import { HOMEOWNER_CONSENT_CONFIG } from '../../../lib/industries';
+import { apiPath } from '../../lib/basePath';
+import { HOMEOWNER_CONSENT_CONFIG } from '../../lib/industries';
+import type { FollowUpIndustry } from '../../lib/metaFollowUpToken';
 
 type Answers = Record<string, string | boolean | undefined>;
 
@@ -89,7 +90,21 @@ const REASON_OPTIONS = [
 const TIMEFRAME_OPTIONS = ['As soon as possible', 'Within 1 month', 'Within 3 months', 'Within 6 months', 'Just researching for now'];
 const CONTACT_METHOD_OPTIONS = ['Phone', 'Email', 'Text message'];
 
-export default function CompleteEnquiryForm() {
+// Solar & Battery: the same options as the solar website form, so both routes store the same answers.
+const SOLAR_INTEREST_OPTIONS = ['Solar panels only', 'Battery storage only', 'Both solar panels and battery storage', 'Not sure yet'];
+const SOLAR_TIMEFRAME_OPTIONS = ['As soon as possible', 'Within 1 month', 'Within 3 months', 'Just researching for now'];
+
+// Must match COMPLETION_FIELDS in app/api/homeowner-enquiries/complete/route.ts.
+const REQUIRED_FIELDS: Record<FollowUpIndustry, string[]> = {
+  spray_foam_removal: ['reason_for_enquiry', 'timeframe', 'preferred_contact_method'],
+  solar_battery: ['interest_type', 'timeframe', 'preferred_contact_method'],
+};
+const NEW_ENQUIRY_PATH: Record<FollowUpIndustry, string> = {
+  spray_foam_removal: '/spray-foam-removal/request-a-quote',
+  solar_battery: '/solar-battery/request-a-quote',
+};
+
+export default function CompleteEnquiryForm({ industry }: { industry: FollowUpIndustry }) {
   const [token] = useState(() => (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('token') ?? '' : ''));
   const [a, setA] = useState<Answers>({});
   const [botField, setBotField] = useState('');
@@ -128,7 +143,7 @@ export default function CompleteEnquiryForm() {
         <p className="form-note" style={{ textAlign: 'left', marginTop: 12 }}>
           If you still want to go ahead, you can start a fresh enquiry instead.
         </p>
-        <Link href="/spray-foam-removal/request-a-quote" className="btn btn-bronze" style={{ display: 'inline-block', marginTop: 8 }}>
+        <Link href={NEW_ENQUIRY_PATH[industry]} className="btn btn-bronze" style={{ display: 'inline-block', marginTop: 8 }}>
           Start a new enquiry
         </Link>
       </div>
@@ -139,8 +154,7 @@ export default function CompleteEnquiryForm() {
     e.preventDefault();
     setError(null);
 
-    const required = ['reason_for_enquiry', 'timeframe', 'preferred_contact_method'];
-    for (const f of required) {
+    for (const f of REQUIRED_FIELDS[industry]) {
       if (!str(f)) {
         setError('Please answer all three required questions before submitting.');
         return;
@@ -196,6 +210,37 @@ export default function CompleteEnquiryForm() {
       </p>
 
       <h3 style={{ fontSize: '1.05rem', marginBottom: 8 }}>A little more detail</h3>
+      {industry === 'solar_battery' ? (
+        <>
+      <SelectField label="What are you interested in?" name="interest_type" required options={SOLAR_INTEREST_OPTIONS} value={str('interest_type')} onChange={(v) => set('interest_type', v)} />
+      <SelectField label="How soon are you looking to act?" name="timeframe" required options={SOLAR_TIMEFRAME_OPTIONS} value={str('timeframe')} onChange={(v) => set('timeframe', v)} />
+      <SelectField label="How would you prefer we contact you?" name="preferred_contact_method" required options={CONTACT_METHOD_OPTIONS} value={str('preferred_contact_method')} onChange={(v) => set('preferred_contact_method', v)} />
+
+      <h3 style={{ fontSize: '1.05rem', margin: '24px 0 12px' }}>Optional &mdash; if you know it</h3>
+      <SelectField
+        label="Roof type, if known"
+        name="roof_type"
+        options={['Pitched roof', 'Flat roof', 'Mixed / not sure']}
+        value={str('roof_type')}
+        onChange={(v) => set('roof_type', v)}
+      />
+      <SelectField
+        label="Do you already have solar installed?"
+        name="existing_solar"
+        options={['No', 'Yes, looking to add battery storage', 'Yes, looking to expand or replace']}
+        value={str('existing_solar')}
+        onChange={(v) => set('existing_solar', v)}
+      />
+      <TextField
+        label="Best times for an appointment (optional)"
+        name="appointment_availability"
+        value={str('appointment_availability')}
+        onChange={(v) => set('appointment_availability', v)}
+      />
+
+        </>
+      ) : (
+        <>
       <Choice label="What's prompted you to look into removal?" options={REASON_OPTIONS} value={str('reason_for_enquiry')} onChange={(v) => set('reason_for_enquiry', v)} />
       <SelectField label="What's your timeframe?" name="timeframe" required options={TIMEFRAME_OPTIONS} value={str('timeframe')} onChange={(v) => set('timeframe', v)} />
       <SelectField label="How would you prefer we contact you?" name="preferred_contact_method" required options={CONTACT_METHOD_OPTIONS} value={str('preferred_contact_method')} onChange={(v) => set('preferred_contact_method', v)} />
@@ -229,6 +274,9 @@ export default function CompleteEnquiryForm() {
         onChange={(v) => set('appointment_availability', v)}
       />
 
+        </>
+      )}
+
       <h3 style={{ fontSize: '1.05rem', margin: '24px 0 12px' }}>Your consent</h3>
       <Checkbox
         label="I'm happy for Halo Strategic to contact me about this enquiry, using the details above."
@@ -238,7 +286,7 @@ export default function CompleteEnquiryForm() {
         onChange={(v) => set('consent_contact', v)}
       />
       <Checkbox
-        label={HOMEOWNER_CONSENT_CONFIG.spray_foam_removal.shareBuyerLabel}
+        label={HOMEOWNER_CONSENT_CONFIG[industry].shareBuyerLabel}
         name="consent_share_buyer"
         required
         checked={bool('consent_share_buyer')}

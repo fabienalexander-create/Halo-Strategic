@@ -34,6 +34,16 @@ export function hashFollowUpToken(rawToken: string): string {
   return createHash('sha256').update(rawToken).digest('hex');
 }
 
-export function buildFollowUpUrl(rawToken: string): string {
-  return `https://halostrategic.com/leads-exchange/spray-foam-removal/complete?token=${rawToken}`;
+// One completion page per industry that has a Meta follow-up journey.
+const FOLLOW_UP_PATHS = {
+  spray_foam_removal: 'spray-foam-removal',
+  solar_battery: 'solar-battery',
+} as const;
+export type FollowUpIndustry = keyof typeof FOLLOW_UP_PATHS;
+export function isFollowUpIndustry(slug: unknown): slug is FollowUpIndustry {
+  return typeof slug === 'string' && Object.prototype.hasOwnProperty.call(FOLLOW_UP_PATHS, slug);
+}
+
+export function buildFollowUpUrl(rawToken: string, industry: FollowUpIndustry = 'spray_foam_removal'): string {
+  return `https://halostrategic.com/leads-exchange/${FOLLOW_UP_PATHS[industry]}/complete?token=${rawToken}`;
 }

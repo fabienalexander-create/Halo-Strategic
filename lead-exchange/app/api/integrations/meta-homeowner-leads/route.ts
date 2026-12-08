@@ -4,7 +4,7 @@ import { secretMatches } from '../../../../lib/smsWebhookAuth';
 import { HOMEOWNER_CONSENT_CONFIG, categoryLabel, isConfiguredIndustrySlug } from '../../../../lib/industries';
 import { buyerCoversPostcode } from '../../../../lib/buyerMatching';
 import { attemptSync, buildLeadRowValues } from '../../../../lib/sheetsSync';
-import { buildFollowUpUrl, generateFollowUpToken } from '../../../../lib/metaFollowUpToken';
+import { buildFollowUpUrl, generateFollowUpToken, isFollowUpIndustry } from '../../../../lib/metaFollowUpToken';
 import { normalizeOwnershipAnswer, type OwnershipStatus } from '../../../../lib/ownershipAnswer';
 import { metaFollowUpSmsEnabled, queueMetaFollowUp, sqlFromClient } from '../../../../lib/smsVerification';
 import { sendPendingVerifications } from '../../../../lib/smsSender';
@@ -414,7 +414,8 @@ export async function POST(req: NextRequest) {
       {
         lead_id: leadId, reference: leadReference, status: 'QUALIFICATION_PENDING', duplicate: false,
         awaiting_qualification: awaitingQualification,
-        follow_up_url: followUp ? buildFollowUpUrl(followUp.rawToken) : null,
+        // Only industries with a completion page get a link; any other would point at the wrong form.
+        follow_up_url: followUp && isFollowUpIndustry(industrySlug) ? buildFollowUpUrl(followUp.rawToken, industrySlug) : null,
         follow_up_sms_queued: followUpSmsQueued,
       },
       { status: 201 }

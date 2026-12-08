@@ -80,3 +80,17 @@ Not done in Phase 1: creating the Make↔TextMagic connection, mapping the TextM
 
 ## Rollback
 Unset `SMS_VERIFICATION_ENABLED` (instant, nothing sends, and the scheduler stops touching the database). To stop only Meta follow-ups, unset `META_FOLLOW_UP_SMS_ENABLED` (already-queued follow-ups stop too). Full rollback: app rolled back first, then the DROP statements in the migration headers.
+
+## Solar & Battery Meta follow-up (added 2026-12-08)
+
+Fabien: "add solar". Solar Meta Instant Form leads get the same follow-up text, worded for solar, with a link to a solar completion page. Same switches, quiet hours, caps, STOP handling and 24-hour window as spray foam. Nothing new is switched on.
+
+> Halo Strategic: thanks for your solar panel and battery enquiry. Please complete your details here: [link]
+> If an installer covers your area, they may contact you directly. Reply STOP to opt out.
+
+- `META_FOLLOW_UP_INDUSTRIES` now holds `spray_foam_removal` and `solar_battery`. The text and link are chosen from the lead's own industry at send time. A queued text whose lead is in any other industry is closed `FAILED` (`INDUSTRY_NOT_ELIGIBLE`) without sending.
+- New page `/solar-battery/complete` asks the solar website form's questions: what they're interested in, timeframe and contact preference (required); roof type, existing solar and appointment times (optional). The three separate consents use the solar wording (`2026-11-18-v0.3`), recorded with source `solar_battery_homeowner_followup`.
+- The completion route now reads the lead's industry before spending the link, so a missing answer returns 400 and the link still works. Answers from another industry's form are ignored.
+- The Meta intake only returns `follow_up_url` for industries that have a completion page (spray foam, solar). Roofing gets `null` rather than a spray foam link.
+
+**Needs before solar texts go out:** a solar Meta Instant Form, and a Make scenario sending its leads to the intake with `industry_slug: "solar_battery"`. Everything else is shared with the spray foam setup.
