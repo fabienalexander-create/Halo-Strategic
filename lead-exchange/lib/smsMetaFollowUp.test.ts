@@ -58,6 +58,32 @@ describe('Meta follow-up SMS text', () => {
   });
 });
 
+describe('Meta follow-up SMS text, Solar & Battery', () => {
+  const solarLink = () => buildFollowUpUrl(generateFollowUpToken().rawToken, 'solar_battery');
+
+  it('uses the same approved template, naming a solar panel and battery enquiry, with the solar page link', () => {
+    const url = solarLink();
+    expect(url).toMatch(/^https:\/\/halostrategic\.com\/leads-exchange\/solar-battery\/complete\?token=/);
+    expect(metaFollowUpSmsText(url, 'solar_battery')).toBe(
+      `Halo Strategic: thanks for your solar panel and battery enquiry. Please complete your details here: ${url}\n` +
+      'If an installer covers your area, they may contact you directly. Reply STOP to opt out.'
+    );
+  });
+
+  it('is GSM-7 and at most two segments for 200 real links', () => {
+    for (let i = 0; i < 200; i++) {
+      const info = smsSegmentInfo(metaFollowUpSmsText(solarLink(), 'solar_battery'));
+      expect(info.encoding).toBe('GSM-7');
+      expect(info.segments).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it('leaves the spray foam text unchanged by default', () => {
+    const url = realLink();
+    expect(metaFollowUpSmsText(url)).toBe(metaFollowUpSmsText(url, 'spray_foam_removal'));
+  });
+});
+
 describe('smsSegmentInfo', () => {
   it('counts GSM-7 single and concatenated segments at the boundaries', () => {
     expect(smsSegmentInfo('a'.repeat(160))).toEqual({ encoding: 'GSM-7', units: 160, segments: 1 });

@@ -45,11 +45,11 @@ describe.skipIf(!adminUrl)('Meta follow-up SMS (real Postgres)', () => {
   const e164 = (p: string) => '+44' + p.replace(/\s/g, '').slice(1);
   const q = async (text: string, values: unknown[] = []) => (await pool.query(text, values)).rows;
 
-  async function newMetaLead(): Promise<number> {
+  async function newMetaLead(industryId = sprayFoamId): Promise<number> {
     const rows = await q(
       `INSERT INTO leads (industry_id, homeowner_name, status, follow_up_token_hash, follow_up_token_expires_at)
        VALUES ($1, 'T', 'QUALIFICATION_PENDING', $2, now() + interval '30 days') RETURNING id`,
-      [sprayFoamId, hashFollowUpToken(randomBytes(32).toString('base64url'))]
+      [industryId, hashFollowUpToken(randomBytes(32).toString('base64url'))]
     );
     return rows[0].id;
   }
@@ -82,7 +82,7 @@ describe.skipIf(!adminUrl)('Meta follow-up SMS (real Postgres)', () => {
     pool = new Pool({ connectionString: url.toString(), max: 4 });
     pool.on('error', () => { /* server-side termination at teardown is expected */ });
     for (const f of readdirSync(dir).filter((n) => n.endsWith('.sql')).sort()) await pool.query(readFileSync(join(dir, f), 'utf8'));
-    for (const [slug, name] of [['spray_foam_removal', 'Spray Foam Removal'], ['solar_battery', 'Solar']]) {
+    for (const [slug, name] of [['spray_foam_removal', 'Spray Foam Removal'], ['solar_battery', 'Solar'], ['roofing', 'Roofing']]) {
       await pool.query(`INSERT INTO industries (slug, name, is_enabled) VALUES ($1,$2,true) ON CONFLICT (slug) DO NOTHING`, [slug, name]);
     }
     sprayFoamId = (await q(`SELECT id FROM industries WHERE slug='spray_foam_removal'`))[0].id;
@@ -110,14 +110,14 @@ describe.skipIf(!adminUrl)('Meta follow-up SMS (real Postgres)', () => {
 
   // ---- Queueing -------------------------------------------------------------------------------
 
-  it('queues nothing unless both switches are on, and only for spray foam', async () => {
+  it('queues nothing unless both switches are on, and only for spray foam and solar', async () => {
     delete process.env.META_FOLLOW_UP_SMS_ENABLED;
     expect(await queueFollowUp(newPhone())).toEqual({ queued: false, reason: 'NOT_ENABLED' });
     process.env.META_FOLLOW_UP_SMS_ENABLED = 'true';
     process.env.SMS_VERIFICATION_ENABLED = 'false';
     expect(await queueFollowUp(newPhone())).toEqual({ queued: false, reason: 'NOT_ENABLED' });
     process.env.SMS_VERIFICATION_ENABLED = 'true';
-    expect(await queueFollowUp(newPhone(), undefined, 'solar_battery')).toEqual({ queued: false, reason: 'INDUSTRY_NOT_ELIGIBLE' });
+    expect(await queueFollowUp(newPhone(), undefined, 'roofing')).toEqual({ queued: false, reason: 'INDUSTRY_NOT_ELIGIBLE' });
     expect((await q(`SELECT count(*)::int n FROM lead_phone_verifications`))[0].n).toBe(0);
   });
 
@@ -242,6 +242,35 @@ describe.skipIf(!adminUrl)('Meta follow-up SMS (real Postgres)', () => {
 
     const expected = createHmac('sha256', 'make-secret').update(`${init.headers['x-halo-timestamp']}.${init.body}`).digest('hex');
     expect(init.headers['x-halo-signature']).toBe(expected);
+  });
+
+  it('sends a solar lead the solar wording with a link to the solar completion page', async () => {
+    const lead = await newMetaLead(solarId);
+    const r = await queueFollowUp(newPhone(), lead, 'solar_battery');
+    if (!r.queued) throw new Error('setup');
+    const make = okMake();
+    expect((await sendPendingVerifications(db, { leadId: lead, fetchImpl: make, now: DAYTIME })).sent).toBe(1);
+    const text = JSON.parse(make.mock.calls[0][1].body).text as string;
+    const link = /https:\/\/halostrategic\.com\/leads-exchange\/solar-battery\/complete\?token=([A-Za-z0-9_-]{43})/.exec(text);
+    expect(link).not.toBeNull();
+    expect(text).toBe(metaFollowUpSmsText(link![0], 'solar_battery'));
+    expect(text).toContain('thanks for your solar panel and battery enquiry');
+    expect(text).not.toContain('spray foam');
+    expect(smsSegmentInfo(text)).toMatchObject({ encoding: 'GSM-7', segments: 2 });
+    expect(await linkWorks(link![1])).toBe(true);
+  });
+
+  it('closes a queued text unsent if its lead is not in a follow-up industry', async () => {
+    const lead = await newMetaLead();
+    const r = await queueFollowUp(newPhone(), lead);
+    if (!r.queued) throw new Error('setup');
+    const roofingId = (await q(`SELECT id FROM industries WHERE slug='roofing'`))[0].id;
+    await q(`UPDATE leads SET industry_id=$1 WHERE id=$2`, [roofingId, lead]);
+    const make = okMake();
+    const res = await sendPendingVerifications(db, { leadId: lead, fetchImpl: make, now: DAYTIME });
+    expect(res.failed).toBe(1);
+    expect(make).not.toHaveBeenCalled();
+    expect(await row(r.verificationId)).toMatchObject({ status: 'FAILED', error_message: 'INDUSTRY_NOT_ELIGIBLE', follow_up_token_enc: null });
   });
 
   it('turning the follow-up switch off stops already-queued texts from sending', async () => {

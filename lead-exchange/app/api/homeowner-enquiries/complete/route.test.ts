@@ -40,11 +40,13 @@ const VALID_BODY = {
   privacy_consent: true,
 };
 
-// client.query sequence for a successful completion: BEGIN, claim UPDATE, consent insert, leads
-// UPDATE, audit_log insert, COMMIT.
+// client.query sequence for a successful completion: BEGIN, locked lookup (gives the industry),
+// claim UPDATE, consent insert, leads UPDATE, audit_log insert, COMMIT.
+const FOUND = (leadId = 55, slug = 'spray_foam_removal') => ({ rows: [{ id: leadId, industry_slug: slug }] });
 function mockHappyPathClientQueries(leadId = 55, consentId = 9) {
   clientQueryMock
     .mockResolvedValueOnce({ rows: [] }) // BEGIN
+    .mockResolvedValueOnce(FOUND(leadId)) // locked lookup
     .mockResolvedValueOnce({
       rows: [{ id: leadId, qualification_answers: { review_reasons: ['awaiting_qualification'], needs_manual_review: true }, consent_record_id: null }],
     }) // claim UPDATE
@@ -81,13 +83,32 @@ describe('POST /api/homeowner-enquiries/complete', () => {
       expect(clientQueryMock).not.toHaveBeenCalled();
     });
 
-    it.each(['reason_for_enquiry', 'timeframe', 'preferred_contact_method'])('rejects a missing %s', async (field) => {
+    it.each(['reason_for_enquiry', 'timeframe', 'preferred_contact_method'])('rejects a missing %s without spending the link', async (field) => {
+      clientQueryMock
+        .mockResolvedValueOnce({ rows: [] }) // BEGIN
+        .mockResolvedValueOnce(FOUND()) // locked lookup: a spray foam lead
+        .mockResolvedValueOnce({ rows: [] }); // ROLLBACK
       const { POST } = await import('./route');
 
       const res = await POST(req({ ...VALID_BODY, [field]: undefined }));
 
       expect(res.status).toBe(400);
-      expect(clientQueryMock).not.toHaveBeenCalled();
+      expect((await res.json()).error).toContain(field);
+      expect(clientQueryMock.mock.calls.map((c) => c[0])).toContain('ROLLBACK');
+      expect(clientQueryMock.mock.calls.some((c) => typeof c[0] === 'string' && c[0].includes('follow_up_token_used_at = now()'))).toBe(false);
+    });
+
+    it('refuses a lead in an industry with no completion page', async () => {
+      clientQueryMock
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce(FOUND(55, 'roofing'))
+        .mockResolvedValueOnce({ rows: [] });
+      const { POST } = await import('./route');
+
+      const res = await POST(req(VALID_BODY));
+
+      expect(res.status).toBe(409);
+      expect(clientQueryMock.mock.calls.some((c) => typeof c[0] === 'string' && c[0].includes('follow_up_token_used_at = now()'))).toBe(false);
     });
 
     it('rejects when consent_contact is not true', async () => {
@@ -137,7 +158,7 @@ describe('POST /api/homeowner-enquiries/complete', () => {
     it('returns 410 for a token that is invalid, expired, or already used, without leaking which', async () => {
       clientQueryMock
         .mockResolvedValueOnce({ rows: [] }) // BEGIN
-        .mockResolvedValueOnce({ rows: [] }) // claim UPDATE matches nothing
+        .mockResolvedValueOnce({ rows: [] }) // lookup matches nothing
         .mockResolvedValueOnce({ rows: [] }); // ROLLBACK
       const { POST } = await import('./route');
 
@@ -152,24 +173,25 @@ describe('POST /api/homeowner-enquiries/complete', () => {
       expect(releaseMock).toHaveBeenCalledTimes(1);
     });
 
-    it('the claim UPDATE only matches a token that is unused and unexpired, using now() in SQL rather than app-side time', async () => {
-      clientQueryMock
-        .mockResolvedValueOnce({ rows: [] })
-        .mockResolvedValueOnce({ rows: [] })
-        .mockResolvedValueOnce({ rows: [] });
+    it('the lookup only matches a token that is unused and unexpired (now() in SQL), locks the row, and the claim re-checks it', async () => {
+      mockHappyPathClientQueries();
       const { POST } = await import('./route');
 
       await POST(req(VALID_BODY));
 
-      const claimCall = clientQueryMock.mock.calls[1];
-      expect(claimCall[0]).toContain('follow_up_token_used_at IS NULL');
-      expect(claimCall[0]).toContain('follow_up_token_expires_at > now()');
-      expect(claimCall[0]).toContain('follow_up_token_used_at = now()');
+      const lookup = clientQueryMock.mock.calls[1][0] as string;
+      expect(lookup).toContain('follow_up_token_used_at IS NULL');
+      expect(lookup).toContain('follow_up_token_expires_at > now()');
+      expect(lookup).toContain('FOR UPDATE');
+      const claimCall = clientQueryMock.mock.calls[2][0] as string;
+      expect(claimCall).toContain('follow_up_token_used_at IS NULL');
+      expect(claimCall).toContain('follow_up_token_used_at = now()');
     });
 
     it('refuses to complete again if the lead somehow already has a consent_record_id', async () => {
       clientQueryMock
         .mockResolvedValueOnce({ rows: [] }) // BEGIN
+        .mockResolvedValueOnce(FOUND()) // locked lookup
         .mockResolvedValueOnce({ rows: [{ id: 55, qualification_answers: {}, consent_record_id: 3 }] }) // claim UPDATE
         .mockResolvedValueOnce({ rows: [] }); // ROLLBACK
       const { POST } = await import('./route');
@@ -195,14 +217,14 @@ describe('POST /api/homeowner-enquiries/complete', () => {
       expect(data.reference).toBe('HLX-LEAD-000055');
       expect(data.status).toBe('NEW');
 
-      const consentInsertCall = clientQueryMock.mock.calls[2];
+      const consentInsertCall = clientQueryMock.mock.calls[3];
       expect(consentInsertCall[0]).toContain('INSERT INTO consent_records');
       expect(consentInsertCall[1]).toEqual([
         '2026-11-18-v0.2', 'spray_foam_removal_homeowner_followup',
         'One or more approved Spray Foam Removal buyers (installers)', 55,
       ]);
 
-      const leadsUpdateCall = clientQueryMock.mock.calls[3];
+      const leadsUpdateCall = clientQueryMock.mock.calls[4];
       expect(leadsUpdateCall[0]).toContain("status = 'NEW'");
       const mergedAnswers = JSON.parse(leadsUpdateCall[1][0] as string);
       expect(mergedAnswers.consent_contact).toBe(true);
@@ -215,13 +237,14 @@ describe('POST /api/homeowner-enquiries/complete', () => {
       expect(leadsUpdateCall[1][1]).toBe(9); // consent_record_id
       expect(leadsUpdateCall[1][2]).toBe(55); // lead id
 
-      expect(clientQueryMock.mock.calls[5][0]).toBe('COMMIT');
+      expect(clientQueryMock.mock.calls[6][0]).toBe('COMMIT');
       expect(releaseMock).toHaveBeenCalledTimes(1);
     });
 
     it('preserves unrelated review_reasons (e.g. renter, outside_service_area) already on the lead', async () => {
       clientQueryMock
         .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce(FOUND(60))
         .mockResolvedValueOnce({
           rows: [{
             id: 60,
@@ -238,7 +261,7 @@ describe('POST /api/homeowner-enquiries/complete', () => {
       const res = await POST(req(VALID_BODY));
       expect(res.status).toBe(200);
 
-      const leadsUpdateCall = clientQueryMock.mock.calls[3];
+      const leadsUpdateCall = clientQueryMock.mock.calls[4];
       const mergedAnswers = JSON.parse(leadsUpdateCall[1][0] as string);
       expect(mergedAnswers.review_reasons).toEqual(['renter']);
       expect(mergedAnswers.needs_manual_review).toBe(true);
@@ -250,7 +273,7 @@ describe('POST /api/homeowner-enquiries/complete', () => {
 
       await POST(req(VALID_BODY));
 
-      const leadsUpdateCall = clientQueryMock.mock.calls[3];
+      const leadsUpdateCall = clientQueryMock.mock.calls[4];
       const mergedAnswers = JSON.parse(leadsUpdateCall[1][0] as string);
       expect(mergedAnswers.marketing_consent).toBe(false);
     });
@@ -270,7 +293,7 @@ describe('POST /api/homeowner-enquiries/complete', () => {
       // 6th request is blocked before it ever reaches the database.
       const sixth = await POST(req(VALID_BODY, ip));
       expect(sixth.status).toBe(429);
-      expect(clientQueryMock).toHaveBeenCalledTimes(30); // 6 calls x 5 successful completions, none for the 6th
+      expect(clientQueryMock).toHaveBeenCalledTimes(35); // 7 calls x 5 successful completions, none for the 6th
     });
   });
 });
