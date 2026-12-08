@@ -31,6 +31,9 @@ export async function collectIssues(db: Db): Promise<DigestItem[]> {
   if (reports) items.push({ area: 'Problem reports', detail: 'waiting for your decision or to be resolved', count: reports, link: canonicalUrl('/admin/credits') });
   const payments = await n(db.sql`SELECT count(*)::int AS n FROM payments WHERE status IN ('PENDING','UNDER_REVIEW') AND created_at < now() - interval '1 day'`);
   if (payments) items.push({ area: 'Lead payments', detail: 'waiting more than a day to be checked', count: payments, link: canonicalUrl('/admin/payments') });
+  // Meta homeowners who haven't finished online after 2 days: worth a call (the link lasts 30 days).
+  const unfinished = await n(db.sql`SELECT count(*)::int AS n FROM leads WHERE status = 'QUALIFICATION_PENDING' AND follow_up_token_used_at IS NULL AND created_at < now() - interval '2 days' AND created_at > now() - interval '30 days'`);
+  if (unfinished) items.push({ area: 'Meta leads', detail: "haven't finished their details after 2 days: worth a call", count: unfinished, link: canonicalUrl('/admin/leads') });
   const lastOk = (await db.sql`SELECT max(created_at) AS at FROM db_backups WHERE status = 'OK'`)[0]?.at as string | null;
   const lastFail = (await db.sql`SELECT max(created_at) AS at FROM db_backups WHERE status = 'FAILED'`)[0]?.at as string | null;
   if (lastFail && (!lastOk || new Date(lastFail) > new Date(lastOk))) {

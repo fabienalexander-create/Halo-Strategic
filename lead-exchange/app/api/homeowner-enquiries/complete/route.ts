@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { HOMEOWNER_CONSENT_CONFIG } from '../../../../lib/industries';
 import { isFollowUpIndustry, type FollowUpIndustry } from '../../../../lib/metaFollowUpToken';
 import { hashFollowUpToken } from '../../../../lib/metaFollowUpToken';
+import { notifyAdminsOfLead } from '../../../../lib/adminLeadAlert';
 
 // Completes a Meta-sourced lead that was saved incomplete (app/api/integrations/
 // meta-homeowner-leads/route.ts) because the live Instant Form doesn't ask the qualification
@@ -238,6 +239,7 @@ export async function POST(req: NextRequest) {
     );
 
     await client.query('COMMIT');
+    await notifyAdminsOfLead(db, leadId, 'META_COMPLETED'); // internal, never throws
 
     return NextResponse.json(
       { lead_id: leadId, reference: `HLX-LEAD-${String(leadId).padStart(6, '0')}`, status: 'NEW' },

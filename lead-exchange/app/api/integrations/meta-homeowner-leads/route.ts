@@ -5,6 +5,7 @@ import { HOMEOWNER_CONSENT_CONFIG, categoryLabel, isConfiguredIndustrySlug } fro
 import { buyerCoversPostcode } from '../../../../lib/buyerMatching';
 import { attemptSync, buildLeadRowValues } from '../../../../lib/sheetsSync';
 import { sendHomeownerFollowUp } from '../../../../lib/homeownerEmail';
+import { notifyAdminsOfLead } from '../../../../lib/adminLeadAlert';
 import { buildFollowUpUrl, generateFollowUpToken, isFollowUpIndustry } from '../../../../lib/metaFollowUpToken';
 import { normalizeOwnershipAnswer, type OwnershipStatus } from '../../../../lib/ownershipAnswer';
 import { metaFollowUpSmsEnabled, queueMetaFollowUp, sqlFromClient } from '../../../../lib/smsVerification';
@@ -413,6 +414,11 @@ export async function POST(req: NextRequest) {
     // Never throws; the homeowner email switch and every condition are checked inside.
     if (followUp && !followUpSmsQueued && leadId !== null && isFollowUpIndustry(industrySlug)) {
       await sendHomeownerFollowUp(db, leadId, followUp.rawToken, buildFollowUpUrl(followUp.rawToken, industrySlug));
+    }
+    // Internal alert to the admin mailbox (never throws). After the follow-up email, so the alert
+    // can say whether the homeowner was emailed their link.
+    if (leadId !== null) {
+      await notifyAdminsOfLead(db, leadId, awaitingQualification ? 'NEW_META' : 'META_COMPLETED');
     }
 
     // follow_up_url carries a raw token that is never written to the database (see above). When a
