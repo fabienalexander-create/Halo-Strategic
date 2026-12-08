@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How Often to Run a Commercial Audit</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-180x180.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#101A30">
+<meta name="description" content="McKinsey finds most PE firms formally re-review assets every two to three years. Most UK founders have never had their own business checked once.">
+<link rel="canonical" href="https://halostrategic.com/insights/how-often-to-audit-a-commercial-business">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://halostrategic.com/insights/how-often-to-audit-a-commercial-business">
+<meta property="og:title" content="How Often to Run a Commercial Audit | Halo Strategic">
+<meta property="og:description" content="McKinsey finds most PE firms formally re-review assets every two to three years. Most UK founders have never had their own business checked once.">
+<meta property="og:image" content="https://halostrategic.com/assets/og-default-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How Often to Run a Commercial Audit | Halo Strategic">
+<meta name="twitter:image" content="https://halostrategic.com/assets/og-default-1200x630.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#1B2A4A; --navy-deep:#101A30; --bronze:#B08D57; --bronze-light:#D8BE8F;
+    --slate:#44546A; --ink:#1A1D24; --paper:#F6F6F3; --surface:#FFFFFF; --border:#E1E3DE;
+    --green:#4B6B4F; --green-bg:#E7EDE6; --amber:#8F6E28; --amber-bg:#F2EAD9; --red:#8C4438; --red-bg:#F2E2DE;
+    --radius-sm:6px; --radius-md:8px; --radius-lg:12px;
+    --ease: cubic-bezier(0.4,0,0.2,1);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth; overflow-x:hidden;}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:'Inter',sans-serif; font-size:17px; line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  ::selection{ background:var(--bronze-light); color:var(--navy-deep); }
+  h1,h2,h3{ font-family:'Fraunces',serif; font-weight:500; color:var(--navy-deep); margin:0; letter-spacing:-0.01em; }
+  a{ color:inherit; }
+  .container{ max-width:1180px; margin:0 auto; padding:0 32px; }
+  .mono{ font-family:'IBM Plex Mono',monospace; }
+
+  /* NAV */
+  header{ position:sticky; top:0; z-index:100; background:rgba(246,246,243,0.92); backdrop-filter:blur(8px); border-bottom:1px solid var(--border); }
+  .navbar{ display:flex; align-items:center; justify-content:space-between; padding:22px 32px; max-width:1320px; margin:0 auto; }
+  .logo{ font-family:'Fraunces',serif; font-size:1.35rem; font-weight:600; color:var(--navy-deep); text-decoration:none; display:flex; align-items:center; gap:12px; letter-spacing:0.01em; white-space:nowrap; }
+  .logo-mark{ width:36px; height:36px; flex:none; display:block; }
+  .nav-links{ display:flex; gap:17px; list-style:none; margin:0; padding:0; flex-wrap:wrap; }
+  .nav-links a{ text-decoration:none; font-size:0.89rem; color:var(--slate); font-weight:500; white-space:nowrap; transition:color 160ms var(--ease); }
+  .nav-links a:hover{ color:var(--navy-deep); }
+  .nav-links a.active{ color:var(--navy-deep); font-weight:600; }
+  .nav-right{ display:flex; align-items:center; gap:18px; margin-left:24px; }
+  .nav-toggle{ display:none; background:none; border:none; cursor:pointer; padding:12px; }
+  .nav-cta-mobile{ display:none; }
+  .nav-toggle span{ display:block; width:22px; height:2px; background:var(--navy-deep); margin:5px 0; }
+
+  /* BUTTONS */
+  .btn{
+    font-family:'Inter',sans-serif; font-size:0.95rem; font-weight:600; padding:13px 24px;
+    border-radius:var(--radius-md); cursor:pointer; border:1px solid transparent;
+    transition:background 160ms var(--ease), border-color 160ms var(--ease), color 160ms var(--ease);
+    text-decoration:none; display:inline-block;
+  }
+  .btn-primary{ background:var(--navy); color:#fff; }
+  .btn-primary:hover{ background:var(--navy-deep); }
+  .btn-primary:focus-visible{ outline:2px solid var(--bronze); outline-offset:2px; }
+  .btn-bronze{ background:var(--bronze); color:var(--navy-deep); font-weight:700; }
+  .btn-bronze:hover{ background:var(--bronze-light); }
+  .btn-bronze:focus-visible{ outline:2px solid #fff; outline-offset:2px; }
+
+  /* SECTIONS */
+  section{ padding:96px 0; }
+  section.tight{ padding:64px 0; }
+  .eyebrow{ font-family:'IBM Plex Mono',monospace; font-size:0.78rem; color:var(--bronze); text-transform:uppercase; letter-spacing:0.12em; margin-bottom:16px; }
+  h2.section-title{ font-size:2.1rem; line-height:1.2; max-width:16em; margin-bottom:20px; }
+  p.lead{ font-size:1.2rem; color:var(--slate); max-width:38em; margin:0 0 16px; }
+  p{ max-width:42em; }
+
+  /* HERO */
+  .hero{
+    padding:130px 0 100px; background:var(--navy-deep); position:relative; overflow:hidden;
+  }
+  .hero .container{ position:relative; z-index:2; }
+  .hero h1{ font-size:3.1rem; line-height:1.15; max-width:16em; margin-bottom:28px; color:#fff; }
+  .hero p.lead{ margin-bottom:36px; color:#C7CBD4; }
+  .hero-pattern{
+    position:absolute; top:0; right:0; height:100%; width:60%; z-index:1;
+    opacity:0.16; pointer-events:none;
+  }
+
+  /* CARDS */
+  .card-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:24px; margin-top:40px; }
+  .card-grid.two{ grid-template-columns:repeat(2,1fr); }
+  .card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); padding:28px; transition:box-shadow 200ms var(--ease); }
+  .card:hover{ box-shadow:0 4px 20px rgba(16,26,48,0.08); }
+  .card .k{ font-family:'IBM Plex Mono',monospace; font-size:0.72rem; color:var(--bronze); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:10px; }
+  .card h3{ font-size:1.15rem; margin-bottom:10px; }
+  .card p{ font-size:0.95rem; color:var(--slate); margin:0; }
+  .card a.readmore{ display:inline-block; margin-top:14px; font-size:0.9rem; color:var(--bronze); text-decoration:underline; text-underline-offset:3px; font-weight:600; }
+
+  /* PULL / QUOTE */
+  .pull{ font-family:'Fraunces',serif; font-weight:500; font-size:1.6rem; line-height:1.4; color:var(--navy-deep); border-left:3px solid var(--bronze); padding:4px 0 4px 28px; margin:32px 0; max-width:34em; }
+
+  /* DARK BAND */
+  .band-dark{ background:var(--navy-deep); color:#EDEEF0; }
+  .band-dark h2.section-title{ color:#fff; }
+  .band-dark p{ color:#C7CBD4; }
+  .band-dark .pull{ color:#fff; border-left-color:var(--bronze-light); }
+
+  /* EVIDENCE */
+  .evidence{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); padding:40px; margin-top:8px; }
+  .evidence-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:20px; margin:28px 0; }
+  .evidence-claim{ padding:18px 20px; background:var(--paper); border-radius:var(--radius-md); font-size:0.95rem; color:var(--ink); }
+  .evidence-claim b{ display:block; color:var(--navy-deep); font-family:'Fraunces',serif; font-size:1.4rem; margin-bottom:4px; }
+  .stat-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin:28px 0; }
+  .stat{ text-align:center; padding:16px 8px; }
+  .stat .n{ font-family:'Fraunces',serif; font-size:1.8rem; color:var(--bronze); display:block; }
+  .stat .l{ font-size:0.8rem; color:var(--slate); }
+  .evidence-more{ margin-top:8px; }
+
+  /* FINAL CTA */
+  .final-cta{ text-align:left; background:var(--navy-deep); color:#fff; border-radius:var(--radius-lg); padding:56px; margin:0 32px; }
+  .final-cta h2{ color:#fff; font-size:2rem; margin-bottom:16px; }
+  .final-cta p{ color:#C7CBD4; margin-bottom:28px; max-width:38em; }
+  section.final-cta{ background:var(--navy-deep); color:#fff; border-radius:0; margin:0; padding:96px 0; }
+  section.final-cta h2.section-title{ color:#fff; }
+
+  /* CONTACT FORM */
+  .contact-form{ max-width:560px; margin-top:8px; }
+  .form-row{ margin-bottom:18px; }
+  .form-row label{ display:block; font-size:0.85rem; font-weight:600; color:#C7CBD4; margin-bottom:6px; }
+  .form-row input, .form-row textarea, .form-row select{
+    width:100%; font-family:'Inter',sans-serif; font-size:0.95rem; color:var(--ink);
+    background:#fff; border:1px solid transparent; border-radius:var(--radius-md);
+    padding:12px 14px; transition:box-shadow 160ms var(--ease);
+  }
+  .form-row textarea{ min-height:90px; resize:vertical; }
+  .form-row input:focus, .form-row textarea:focus, .form-row select:focus{ outline:2px solid var(--bronze); outline-offset:1px; }
+  .form-note{ font-size:0.82rem; color:#93969E; margin-top:14px; }
+  .form-success{ display:none; background:var(--green-bg,#E7EDE6); color:#2f4a33; border-radius:var(--radius-md); padding:16px 18px; font-size:0.95rem; }
+
+  /* PAGE UTILITY: table / faq / steps (Diagnostic, Audit, Contact) */
+  .page-table{ width:100%; border-collapse:collapse; margin:24px 0 40px; }
+  .page-table th{ background:var(--navy-deep); color:#fff; text-align:left; padding:12px 16px; font-size:0.82rem; text-transform:uppercase; letter-spacing:0.04em; }
+  .page-table td{ padding:12px 16px; border-bottom:1px solid var(--border); font-size:0.95rem; vertical-align:top; }
+  .page-table tr:nth-child(even) td{ background:var(--paper); }
+
+  .faq details{ border-bottom:1px solid var(--border); padding:20px 0; }
+  .faq summary{ font-family:'Fraunces',serif; font-size:1.1rem; font-weight:600; color:var(--navy-deep); cursor:pointer; list-style:none; display:flex; justify-content:space-between; align-items:center; }
+  .faq summary::-webkit-details-marker{ display:none; }
+  .faq summary::after{ content:'+'; font-family:'Inter',sans-serif; color:var(--bronze); font-size:1.4rem; font-weight:400; }
+  .faq details[open] summary::after{ content:'\2212'; }
+  .faq p{ margin-top:14px; color:var(--slate); max-width:42em; }
+
+  .step-row{ display:flex; gap:24px; margin:32px 0 48px; flex-wrap:wrap; }
+  .step-row .step{ flex:1; min-width:180px; }
+  .step-row .step .n{ font-family:'IBM Plex Mono',monospace; font-size:1.6rem; font-weight:600; color:var(--bronze-light); margin-bottom:6px; }
+  .step-row .step h4{ font-size:1rem; margin-bottom:6px; color:var(--navy-deep); }
+  .step-row .step p{ font-size:0.88rem; color:var(--slate); margin:0; }
+
+  /* ABOUT PAGE */
+  .about-hero{ padding:72px 0 96px; }
+  .about-hero .container{ display:grid; grid-template-columns:0.85fr 1.15fr; gap:64px; align-items:start; }
+  .portrait-frame{
+    width:100%; aspect-ratio:4/5; background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius-lg); display:flex; align-items:center; justify-content:center;
+    overflow:hidden; position:sticky; top:96px;
+  }
+  .portrait-frame img{ width:100%; height:100%; object-fit:cover; object-position:22% 35%; display:block; }
+  .about-intro h1{ font-size:2.6rem; line-height:1.15; margin-bottom:8px; }
+  .about-intro .role{ font-size:1.05rem; color:var(--slate); margin-bottom:20px; }
+  .about-intro .positioning{ font-family:'Fraunces',serif; font-weight:500; font-size:1.3rem; line-height:1.4; color:var(--navy-deep); margin-bottom:28px; max-width:30em; }
+  .about-intro p.lead{ margin-bottom:0; }
+  .founder-story{ max-width:42em; }
+  .founder-story p{ font-size:1.05rem; color:var(--ink); margin:0 0 22px; max-width:none; }
+  .founder-story p:last-child{ margin-bottom:0; }
+  .experience-panel{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); padding:8px 0; margin-top:8px; }
+  .experience-panel ul{ list-style:none; margin:0; padding:0; }
+  .experience-panel li{ display:flex; align-items:baseline; gap:16px; padding:20px 32px; border-bottom:1px solid var(--border); font-size:0.98rem; color:var(--ink); }
+  .experience-panel li:last-child{ border-bottom:none; }
+  .experience-panel li::before{ content:''; flex:none; width:6px; height:6px; border-radius:50%; background:var(--bronze); margin-top:8px; }
+  .way-block{ border-left:3px solid var(--border); padding-left:28px; margin:0 0 28px; max-width:42em; }
+  .way-block p{ font-size:1.05rem; color:var(--ink); margin:0 0 18px; max-width:none; }
+  .way-block p:last-child{ margin-bottom:0; }
+  .speaking-proof{ padding-top:0; }
+  .proof-frame{ width:100%; max-width:1180px; margin:0 auto; padding:0 32px; }
+  .proof-frame img{ width:100%; height:auto; display:block; border-radius:var(--radius-lg); }
+  .signature{ margin:48px 0 0; }
+  .signature .sig-name{ font-family:'Fraunces',serif; font-size:1.3rem; font-style:italic; color:var(--navy-deep); margin-bottom:4px; }
+  .signature .sig-role{ font-size:0.9rem; color:var(--slate); }
+
+  /* SELECTED ENGAGEMENTS / HOW HALO THINKS content components */
+  .story{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); padding:32px; margin-bottom:40px; scroll-margin-top:100px; }
+  .story-meta{ display:flex; gap:32px; font-family:'IBM Plex Mono',monospace; font-size:0.78rem; letter-spacing:0.06em; text-transform:uppercase; color:var(--slate); margin-bottom:20px; flex-wrap:wrap; }
+  .story-meta span b{ display:block; font-weight:500; color:var(--navy-deep); font-size:0.85rem; text-transform:none; letter-spacing:0; margin-top:2px; }
+  h2.story-title{ font-family:'Fraunces',serif; font-weight:500; font-size:1.4rem; line-height:1.3; color:var(--navy-deep); margin:0 0 24px; }
+  .story h3{ font-family:'Inter',sans-serif; font-weight:600; font-size:0.78rem; letter-spacing:0.08em; text-transform:uppercase; color:var(--bronze); margin:24px 0 10px; }
+  .story h3:first-of-type{ margin-top:0; }
+  .story p{ margin:0 0 16px; color:var(--ink); max-width:none; }
+  .story ul{ margin:0 0 16px; padding-left:20px; }
+  .story li{ margin-bottom:10px; color:var(--ink); }
+  .insight{ margin-top:24px; padding-left:20px; border-left:3px solid var(--bronze); font-family:'Fraunces',serif; font-size:1.1rem; font-weight:500; font-style:italic; color:var(--navy-deep); }
+  .principle{ padding:28px 0; border-bottom:1px solid var(--border); }
+  .principle:last-of-type{ border-bottom:none; }
+  .principle h2{ font-family:'Inter',sans-serif; font-weight:600; font-size:1.05rem; line-height:1.4; color:var(--navy-deep); margin:0 0 8px; }
+  .principle p{ margin:0; color:var(--slate); font-size:0.98rem; max-width:none; }
+  .closing{ margin-top:40px; padding-left:20px; border-left:3px solid var(--bronze); font-family:'Fraunces',serif; font-size:1.05rem; font-weight:500; font-style:italic; color:var(--navy-deep); max-width:42em; }
+
+  /* FOOTER */
+  footer{ border-top:1px solid var(--border); padding:56px 0 40px; margin-top:40px; }
+  .footer-grid{ display:grid; grid-template-columns:2fr 1fr 1fr; gap:32px; margin-bottom:40px; }
+  .footer-grid h4{ font-family:'IBM Plex Mono',monospace; font-size:0.72rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--slate); margin-bottom:14px; }
+  .footer-grid ul{ list-style:none; padding:0; margin:0; }
+  .footer-grid li{ margin-bottom:10px; }
+  .footer-grid a{ text-decoration:none; color:var(--ink); font-size:0.92rem; }
+  .footer-grid a:hover{ color:var(--bronze); }
+  .footer-bottom{ font-size:0.82rem; color:var(--slate); border-top:1px solid var(--border); padding-top:24px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+
+  @media (max-width:1300px){
+    .nav-links{ display:none; }
+    .nav-toggle{ display:block; }
+    .nav-right .btn-primary{ display:none; }
+    .nav-cta-mobile{ display:block; margin-top:12px; }
+    .nav-cta-mobile a{ display:inline-block; background:var(--bronze); color:var(--navy-deep); font-weight:700; padding:12px 20px; border-radius:var(--radius-md); text-decoration:none; font-size:0.92rem; }
+  }
+
+  @media (max-width:900px){
+    .navbar{ padding:14px 12px; }
+    .logo{ font-size:1rem; gap:6px; }
+    .logo-mark{ width:24px; height:24px; }
+    .nav-toggle{ padding:8px; }
+    .nav-right{ gap:8px; }
+    .hero h1{ font-size:2.2rem; }
+    .hero-pattern{ display:none; }
+    .card-grid, .card-grid.two{ grid-template-columns:1fr; }
+    section{ padding:64px 0; }
+    .final-cta{ margin:0 20px; padding:36px 28px; }
+    .footer-grid{ grid-template-columns:1fr; gap:24px; }
+    .container{ padding:0 20px; }
+    .about-hero{ padding:48px 0 64px; }
+    .about-hero .container{ grid-template-columns:1fr; gap:36px; }
+    .portrait-frame{ position:static; max-width:320px; margin:0 auto; }
+    .about-intro h1{ font-size:2rem; }
+    .step-row{ flex-direction:column; }
+    .evidence-grid, .stat-grid{ grid-template-columns:1fr 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{ transition:none !important; scroll-behavior:auto !important; }
+  }
+</style>
+<!-- Cookie consent (gates Google Tag Manager until accepted) -->
+<script>
+(function(){
+  var CONSENT_KEY = 'halo_cookie_consent';
+  function loadGTM(){
+    if(window.__gtmLoaded) return;
+    window.__gtmLoaded = true;
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-T49HRT6J');
+  }
+  function getConsent(){ try { return localStorage.getItem(CONSENT_KEY); } catch(e){ return null; } }
+  function setConsent(v){ try { localStorage.setItem(CONSENT_KEY, v); } catch(e){} }
+  function hideBanner(){ var b=document.getElementById('halo-cookie-banner'); if(b) b.style.display='none'; }
+  window.haloConsent = {
+    get: getConsent,
+    accept: function(){ setConsent('granted'); loadGTM(); hideBanner(); },
+    reject: function(){ setConsent('denied'); hideBanner(); }
+  };
+  var existing = getConsent();
+  if(existing === 'granted'){
+    if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', loadGTM); }
+    else { loadGTM(); }
+  }
+  window.__haloShowBanner = (existing !== 'granted' && existing !== 'denied');
+})();
+</script>
+<!-- End cookie consent / Google Tag Manager -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "name": "Halo Strategic",
+  "url": "https://halostrategic.com",
+  "logo": "https://halostrategic.com/android-chrome-512x512.png",
+  "sameAs": ["https://www.linkedin.com/company/halo-strategicglobal/", "https://www.facebook.com/profile.php?id=61591459224716"],
+  "contactPoint": [
+    {
+      "@type": "ContactPoint",
+      "telephone": "+442037698950",
+      "email": "hello@halostrategic.com",
+      "contactType": "customer service",
+      "areaServed": "GB"
+    },
+    {
+      "@type": "ContactPoint",
+      "telephone": "+19176957177",
+      "email": "hello@halostrategic.com",
+      "contactType": "customer service",
+      "areaServed": "US"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "How Often to Run a Commercial Audit",
+  "description": "McKinsey finds most PE firms formally re-review assets every two to three years. Most UK founders have never had their own business checked once.",
+  "image": "https://halostrategic.com/assets/og-default-1200x630.png",
+  "datePublished": "2026-12-06",
+  "dateModified": "2026-12-06",
+  "author": { "@type": "Organization", "name": "Halo Strategic", "url": "https://halostrategic.com" },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Halo Strategic",
+    "logo": { "@type": "ImageObject", "url": "https://halostrategic.com/android-chrome-512x512.png" }
+  },
+  "mainEntityOfPage": { "@type": "WebPage", "@id": "https://halostrategic.com/insights/how-often-to-audit-a-commercial-business" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://halostrategic.com/" },
+    { "@type": "ListItem", "position": 2, "name": "Insights", "item": "https://halostrategic.com/insights/" },
+    { "@type": "ListItem", "position": 3, "name": "How Often to Run a Commercial Audit", "item": "https://halostrategic.com/insights/how-often-to-audit-a-commercial-business" }
+  ]
+}
+</script>
+</head>
+<body>
+
+<!-- Cookie consent banner -->
+<div id="halo-cookie-banner" style="display:none;position:fixed;left:16px;right:16px;bottom:16px;z-index:9999;max-width:620px;margin:0 auto;background:var(--navy-deep,#101A30);color:#fff;border:1px solid rgba(216,190,143,0.35);border-radius:10px;padding:18px 20px;box-shadow:0 12px 32px rgba(0,0,0,0.3);font-size:14px;line-height:1.55;font-family:inherit;">
+  <p style="margin:0 0 12px;">We use cookies that are essential for the site to work, and, with your consent, analytics cookies to understand how it's used. See our <a href="/cookie-policy" style="color:#D8BE8F;text-decoration:underline;">Cookie Policy</a>.</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;">
+    <button type="button" onclick="window.haloConsent.accept()" style="background:#B08D57;color:#101A30;border:none;padding:9px 18px;border-radius:6px;font-weight:600;font-size:14px;cursor:pointer;">Accept</button>
+    <button type="button" onclick="window.haloConsent.reject()" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,0.45);padding:9px 18px;border-radius:6px;font-size:14px;cursor:pointer;">Reject non-essential</button>
+  </div>
+</div>
+<script>
+if (window.__haloShowBanner) {
+  document.addEventListener('DOMContentLoaded', function(){
+    var b = document.getElementById('halo-cookie-banner');
+    if (b) b.style.display = 'block';
+  });
+}
+</script>
+<!-- End cookie consent banner -->
+<header>
+  <nav class="navbar">
+    <a href="/" class="logo">
+      <img src="/halo-icon-navy.svg" width="36" height="36" alt="Halo Strategic" class="logo-mark">
+      HALO STRATEGIC
+    </a>
+    <ul class="nav-links">
+      <li><a href="/#how-it-works">How Halo Works</a></li>
+      <li><a href="/#services">Services</a></li>
+      <li><a href="/commercial-audit">Commercial Audit</a></li>
+      <li><a href="/product-journey">Product Journey</a></li>
+      <li><a href="/agency-partnerships">Agency Partnerships</a></li>
+      <li><a href="/insights/" class="active">Insights</a></li>
+      <li><a href="/leads-exchange">Lead Exchange</a></li>
+      <li><a href="/selected-engagements">Selected Engagements</a></li>
+      <li><a href="/how-halo-thinks">How Halo Thinks</a></li>
+      <li><a href="/frameworks">Frameworks</a></li>
+      <li><a href="/about">About</a></li>
+      <li class="nav-cta-mobile"><a href="/commercial-diagnostic">Start with a Commercial Diagnostic</a></li>
+    </ul>
+    <div class="nav-right">
+      <a href="/commercial-diagnostic" class="btn btn-primary">Start with a Commercial Diagnostic</a>
+      <button class="nav-toggle" aria-label="Open menu"><span></span><span></span><span></span></button>
+    </div>
+  </nav>
+</header>
+
+<main>
+
+  <section class="hero" style="padding:96px 0 64px;">
+    <div class="container">
+      <div class="eyebrow" style="color:#D8BE8F;">Insights</div>
+      <h1 style="font-size:2.4rem;">The Businesses Private Equity Owns Get Reviewed on a Schedule. The Ones Founders Own Rarely Get Reviewed at All.</h1>
+    </div>
+  </section>
+
+  <section>
+    <div class="container" style="max-width:720px;">
+<p style="font-size:1.05rem;">McKinsey's private capital practice published a note in July 2026 on what it calls reunderwriting: the practice of formally re-examining a portfolio company years after the deal closed, using the same rigour a buyer would apply before signing. The firms that do this well, the note found, review each asset every two to three years throughout the hold period, treating the original due diligence as a starting point rather than a verdict that stands until exit. Only about a third of the private equity firms the authors drew on had a formal, structured process for doing this at all. The other two thirds were, in practical terms, running the business on a judgement made once, years earlier, and never put back in front of anyone.</p>
+
+<p style="font-size:1.05rem;">The firms that bothered were not being sentimental about it. Left alone, the note found, what the authors called partner discretion quietly protects an asset from scrutiny: the deal team that championed it in the first place is also the team left to judge how it is doing, and that team tends to give its own asset the benefit of the doubt. A scheduled, independent review exists to catch exactly what that discretion would otherwise let slide, what the authors called hidden pockets of decay that would surprise a buyer within twelve months. Timing, they wrote, is the single most frequent point where the whole exercise fails. Without a firm date fixed in advance, a review meant to happen the moment the business changed hands quietly becomes a review that never happens.</p>
+
+<h2 class="section-title" style="font-size:1.5rem; margin-top:36px;">Founders carry the same bias and have no equivalent schedule</h2>
+
+<p style="font-size:1.05rem;">A founder who built the business sits in exactly the position a deal partner sits in. The person best placed to judge it honestly is also the person with the strongest reason not to. There is no investment committee asking when the commercial engine was last checked by someone with nothing riding on the answer, and no annual meeting that forces the question onto the agenda on a fixed cycle. Which part of the business to check is itself a commercial question, not a marketing one, in the same sense Halo has argued <a href="/insights/marketing-problem-or-commercial-problem" style="color:var(--bronze); text-decoration:underline;">good marketing work can sit on top of an unresolved commercial problem</a> without ever revealing it. For most owner run UK businesses, the closest thing to a scheduled review does not exist until a bank, a buyer or an investor asks for one, by which point it is answering someone else's question rather than the founder's own.</p>
+
+<p style="font-size:1.05rem;">Menzies, a UK accountancy practice, surveyed 500 senior business leaders and found that 55 per cent do not maintain a long term strategy of five years or more that gets reviewed regularly. Seven per cent said they could not even say when their last formal strategy session had taken place. Only 32 per cent said their plans are reviewed by anyone outside the business at all, whether an investor, a bank or a non executive director. Oliver Finch, a partner at Menzies, made the underlying point plainly: the long term plan is not dead, but he said the five year spreadsheet that gets dusted off once a year certainly is.</p>
+
+<h2 class="section-title" style="font-size:1.5rem; margin-top:36px;">One audit answers one year's questions, not every year's</h2>
+
+<p style="font-size:1.05rem;">Halo has made a related argument elsewhere: that most founders never run the kind of <a href="/insights/commercial-due-diligence-founders-never-run" style="color:var(--bronze); text-decoration:underline;">commercial due diligence a buyer would insist on</a> before purchasing the same business. That case holds for a first look. It says much less about what happens afterwards. A business that had one proper independent review three years ago is not meaningfully different, for this purpose, from a business that has never had one, because the headcount, the customer mix, the pricing and the leadership bench it was checked against have all moved on since. The constraint an audit would have surfaced two years ago is rarely the constraint actually sitting in the business today.</p>
+
+<p style="font-size:1.05rem;">The part of the private equity practice worth borrowing is not the twelve week commercial due diligence teams run before an exit, which assumes resources no owner run business has sitting spare. It is the simpler discipline underneath it: fix the date before there is a reason to, rather than waiting for one to appear. The most effective firms in McKinsey's review set a milestone, typically two to three years after acquisition, and set it while the business still looked fine, so the review was never competing with a crisis for attention. A founder led business does not need a cycle borrowed wholesale from a private equity hold period. It needs the same underlying habit: a date decided now, not a decision forced later.</p>
+
+<h2 class="section-title" style="font-size:1.5rem; margin-top:36px;">What usually forces the question instead</h2>
+
+<p style="font-size:1.05rem;">In practice, most founders get their first independent look at the business for reasons that have nothing to do with discipline. A <a href="/insights/customer-concentration-risk-growth-constraint" style="color:var(--bronze); text-decoration:underline;">customer worth a third of revenue</a> starts behaving differently. The person who has quietly run day to day operations for a decade mentions retirement, the exact shape of <a href="/insights/key-person-risk-growth-constraint" style="color:var(--bronze); text-decoration:underline;">key person risk</a>. A lender asks a question about <a href="/insights/late-payment-growth-constraint-uk-smes" style="color:var(--bronze); text-decoration:underline;">working capital</a> that nobody inside the business can answer cleanly. Every one of those was visible well before it became urgent. An audit run on a schedule catches them while they are still choices to be made. An audit run only in response to a crisis arrives after most of those choices have already been made for the business, not by it.</p>
+
+<h2 class="section-title" style="font-size:1.5rem; margin-top:36px;">What to check before scheduling the next one</h2>
+
+<p style="font-size:1.05rem;">Two questions settle whether a business is overdue. First, can anyone in the business name the date someone with no stake in the answer last looked at the commercial engine itself, not the accounts, not the compliance position, but pricing discipline, customer concentration, channel efficiency and where growth is actually constrained, and say plainly what changed as a result. Second, has anything material shifted since: a leadership departure, a swing in customer mix, a plateau after a run of good years that the last review never saw. A business that cannot answer the first question with an actual date is in the same position as the two thirds of private equity firms with no formal process. It is running on a judgement nobody has revisited.</p>
+
+<p style="font-size:1.05rem;">A <a href="/commercial-diagnostic" style="color:var(--bronze); text-decoration:underline;">Commercial Diagnostic</a> is a free, 45 minute way to find out where that question currently sits in your business, and a <a href="/commercial-audit" style="color:var(--bronze); text-decoration:underline;">Commercial Audit</a> is built for exactly this kind of scheduled, independent look when more than one area needs checking at once. The free <a href="/commercial-health-check" style="color:var(--bronze); text-decoration:underline;">Commercial Health Check</a> is a shorter place to start, and you can also <a href="/contact" style="color:var(--bronze); text-decoration:underline;">get in touch</a> directly.</p>
+
+<p style="font-size:1.05rem;">If your growth depends on a steady run of new jobs rather than repeat work from the same handful of accounts, <a href="/leads-exchange/become-a-buyer" style="color:var(--bronze); text-decoration:underline;">Halo Lead Exchange</a> checks every homeowner enquiry against your criteria before you see it, across solar and battery, roofing and spray foam removal.</p>
+
+<div class="eyebrow">FAQ</div>
+<h2 class="section-title">What founders ask about commercial audit timing.</h2>
+<div class="faq" style="margin-bottom:48px;">
+  <details>
+    <summary>How often should a business run a commercial audit?</summary>
+    <p>There is no fixed legal interval, but the private equity practice this article draws on treats two to three years as a working default for a business under active ownership, fixed in advance rather than triggered by a problem. For a founder led business, the honest answer is whatever interval means the date gets set now, while things look fine, rather than left until a bank, buyer or crisis forces the question.</p>
+  </details>
+  <details>
+    <summary>What is the difference between a commercial audit and a strategy review?</summary>
+    <p>A strategy review typically asks whether the plan is still the right one. A commercial audit asks a narrower, more operational question: where in the commercial engine, pricing, customer concentration, channel efficiency, structural constraints, is growth actually being lost, regardless of whether the strategy on paper is sound. Menzies' 2026 survey found 55 per cent of UK businesses do not even have the first kind on a regular cycle, which makes the second kind rarer still.</p>
+  </details>
+  <details>
+    <summary>What should trigger an audit outside the normal schedule?</summary>
+    <p>A material shift that the last review did not see: a key customer now worth an outsized share of revenue, a long serving operator in a critical role mentioning retirement, a plateau after several years of growth, or a lender or investor asking a commercial question nobody inside the business can answer cleanly. Each is visible well before it becomes a crisis, which is exactly when an audit is most useful.</p>
+  </details>
+  <details>
+    <summary>Does a founder led business really need this, not just a private equity portfolio company?</summary>
+    <p>The incentive problem is identical either way. The person closest to the business, whether a deal partner or a founder, has the most reason to give it the benefit of the doubt. McKinsey's research found that only about a third of private equity firms, despite having far more structure and far more money at stake, had formalised a review process at all. A founder led business with no scheduled review of its own is not an exception to that pattern. It is the pattern taken to its logical end.</p>
+  </details>
+</div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="logo" style="margin-bottom:10px; color:#F6F6F3;">
+          <img src="/halo-icon-light.svg" width="36" height="36" alt="Halo Strategic" class="logo-mark">
+          HALO STRATEGIC
+        </div>
+        <p style="font-size:0.92rem; color:var(--slate); max-width:26em;">A Commercial Growth Consultancy. Our job is to help leadership make better commercial decisions.</p>
+      </div>
+      <div>
+        <h4>Sitemap</h4>
+        <ul>
+          <li><a href="/#how-it-works">How Halo Works</a></li>
+          <li><a href="/#services">Services</a></li>
+          <li><a href="/commercial-health-check">Commercial Health Check</a></li>
+          <li><a href="/commercial-diagnostic">Commercial Diagnostic</a></li>
+          <li><a href="/commercial-audit">Commercial Audit</a></li>
+          <li><a href="/product-journey">Product Journey</a></li>
+          <li><a href="/agency-partnerships">Agency Partnerships</a></li>
+          <li><a href="/insights/">Insights</a></li>
+          <li><a href="/selected-engagements">Selected Engagements</a></li>
+          <li><a href="/how-halo-thinks">How Halo Thinks</a></li>
+          <li><a href="/frameworks">Frameworks</a></li>
+          <li><a href="/about">About</a></li>
+          <li><a href="/leads-exchange">Lead Exchange</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contact &amp; Legal</h4>
+        <ul>
+          <li><a href="/contact">Contact</a></li>
+          <li><a href="https://www.linkedin.com/company/halo-strategicglobal/" target="_blank" rel="noopener">LinkedIn</a></li>
+          <li><a href="https://www.facebook.com/profile.php?id=61591459224716" target="_blank" rel="noopener">Facebook</a></li>
+          <li><a href="mailto:hello@halostrategic.com">hello@halostrategic.com</a></li>
+          <li>UK: <a href="tel:+442037698950">+44 20 3769 8950</a></li>
+          <li>US: <a href="tel:+19176957177">+1 917 695 7177</a></li>
+          <li><a href="/privacy-policy">Privacy Policy</a></li>
+          <li><a href="/cookie-policy">Cookie Policy</a></li>
+          <li><a href="/refund-policy">Refund Policy</a></li>
+          <li><a href="/terms-and-conditions">Terms &amp; Conditions</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 Halo Strategic Ltd. All rights reserved. Registered in England &amp; Wales, Company No. 17409402.</span>
+      <span class="mono">halostrategic.com</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+
+  document.querySelector('.nav-toggle')?.addEventListener('click', function(){
+    var links = document.querySelector('.nav-links');
+    var visible = links.style.display === 'flex';
+    links.style.display = visible ? 'none' : 'flex';
+    links.style.flexDirection = 'column';
+    links.style.position = 'absolute';
+    links.style.top = '64px';
+    links.style.left = '0';
+    links.style.right = '0';
+    links.style.background = 'var(--paper)';
+    links.style.padding = '20px 32px';
+    links.style.borderBottom = '1px solid var(--border)';
+  });
+</script>
+
+<script src="/site-motion.js?v=3" defer></script>
+</body>
+</html>
