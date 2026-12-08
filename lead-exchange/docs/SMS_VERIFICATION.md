@@ -1,6 +1,6 @@
 # Homeowner SMS verification (Step 2: Halo side only)
 
-Status: built and tested locally. Not deployed. Nothing is live: no Make scenario, no TextMagic callback, no message to any homeowner.
+Status: built and tested locally. Not deployed. Nothing is live: the three Make scenarios exist (inactive, see "Make build status" below) but no TextMagic callback is registered and no message has gone to any homeowner.
 
 ## Safety gates (all must be true before a single text can be queued)
 1. `SMS_VERIFICATION_ENABLED=true` (unset by default).
@@ -65,6 +65,18 @@ Status: built and tested. Off. No Make scenario created, no TextMagic change, no
 Make holds no logic: no quiet hours, caps, STOP list or retries there. All of that is in HLX.
 
 **Activation order (each step Fabien's, none done):** legal sign-off; build the Make scenario inactive and test it against a number Fabien owns with only `SMS_VERIFICATION_ENABLED` on; set `MAKE_SMS_OUT_WEBHOOK_URL`, `MAKE_SMS_OUT_SECRET`, `SMS_INBOUND_SECRET`, `SMS_SENDER_SECRET`; point TextMagic inbound and delivery webhooks at HLX; then `META_FOLLOW_UP_SMS_ENABLED` and `SMS_LINK_ENCRYPTION_KEY`.
+
+## Make build status (Phase 1, added 2026-12-08)
+
+Three Make.com scenarios exist on team 2654243, all **inactive** (scheduling off), none tested end-to-end. Structural detail only below; no webhook URLs, keys or secret values are recorded here (Fabien's rule: those stay in Make's keychain and a password manager, never in chat or in the repo).
+
+- **HLX SMS out** — Custom webhook (headers + raw body JSON pass-through on) → Router with two routes: (a) invalid signature or stale timestamp → Webhook response 401; (b) valid signature and timestamp within 300s → TextMagic "Send a Message" → Webhook response 200 with `{"message_id": "<TextMagic Message ID field>"}`. HMAC check matches the contract above (`sha256(timestamp + "." + raw_body, key=MAKE_SMS_OUT_SECRET)`). **Not yet usable**: the TextMagic module has no connection and the `to`/`text`/`from` fields are unmapped — creating a Make↔TextMagic connection requires entering a TextMagic username and API key, which was left for Fabien to do directly in Make rather than being entered by the agent. The real `MAKE_SMS_OUT_SECRET` value also still needs to replace a `REPLACE_WITH_MAKE_SMS_OUT_SECRET` placeholder in both route filters.
+- **HLX SMS in** — Custom webhook (JSON pass-through, detected fields `id`, `sender`, `receiver`, `messageTime`, `text` — matches TextMagic's documented inbound-message callback) → HTTP POST to `/api/webhooks/sms/inbound` with header `x-halo-sms-secret` and body `{"from": sender, "text": text, "message_id": id}`. The header value is a placeholder (`REPLACE_WITH_SMS_INBOUND_SECRET`) pending the real `SMS_INBOUND_SECRET`.
+- **HLX SMS delivery** — Custom webhook → HTTP POST to `/api/webhooks/sms/delivery` with the same `x-halo-sms-secret` placeholder header and body `{"message_id": ..., "status": ...}`. **Caveat**: TextMagic's exact delivery-receipt callback field names were not confirmed against a live payload (unlike the inbound-message callback, which is documented); the webhook was wired against a plausible `messageId`/`status` test payload and will need re-checking once TextMagic's real delivery callback is registered in Phase 2 and a live receipt is observed.
+
+Separately checked and left untouched: the Meta → LX intake scenario ("Integration Facebook Lead Ads, HTTP", ID 8618024) is Active, its last 3 runs all succeeded, and its `industry_slug` is confirmed `spray_foam_removal`.
+
+Not done in Phase 1: creating the Make↔TextMagic connection, mapping the TextMagic send fields, confirming TextMagic's account details (sender number, reply capability, balance, current callback URLs), and any live test send — all pending either Fabien's hands-on step with TextMagic credentials or Phase 2 authorization.
 
 ## Rollback
 Unset `SMS_VERIFICATION_ENABLED` (instant, nothing sends, and the scheduler stops touching the database). To stop only Meta follow-ups, unset `META_FOLLOW_UP_SMS_ENABLED` (already-queued follow-ups stop too). Full rollback: app rolled back first, then the DROP statements in the migration headers.
