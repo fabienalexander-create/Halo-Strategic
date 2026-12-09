@@ -1,6 +1,7 @@
 import { Resend } from 'resend';
 import { categoryLabel } from './industries';
-import { homeownerEnquiryReceivedEmail, homeownerMatchedEmail, type AppointmentDetails, type EmailContent } from './emailTemplates';
+import { homeownerEnquiryReceivedEmail, homeownerFollowUpEmail, homeownerMatchedEmail, type AppointmentDetails, type EmailContent } from './emailTemplates';
+import { FOLLOW_UP_TOKEN_TTL_DAYS, hashFollowUpToken, isFollowUpIndustry } from './metaFollowUpToken';
 
 // Homeowner emails (prepared 2026-12-01, awaiting Fabien's approval). Two emails, each sent at most
 // once and only when every condition below holds. Nothing is sent unless HOMEOWNER_EMAILS_ENABLED
@@ -45,7 +46,7 @@ function leadReference(leadId: number): string {
 // or duplicated trigger can never send the same email twice.
 async function recordAndSend(
   db: Db,
-  row: { leadId: number; allocationId: number | null; emailType: 'HOMEOWNER_ENQUIRY_RECEIVED' | 'HOMEOWNER_MATCHED'; recipient: string },
+  row: { leadId: number; allocationId: number | null; emailType: 'HOMEOWNER_ENQUIRY_RECEIVED' | 'HOMEOWNER_MATCHED' | 'HOMEOWNER_FOLLOW_UP'; recipient: string },
   content: EmailContent,
 ): Promise<HomeownerEmailResult> {
   const inserted = await db.sql`
@@ -101,6 +102,41 @@ export async function sendHomeownerEnquiryReceived(db: Db, leadId: number): Prom
     return await recordAndSend(db, { leadId, allocationId: null, emailType: 'HOMEOWNER_ENQUIRY_RECEIVED', recipient: lead.email.trim() }, content);
   } catch (err) {
     console.error(`Homeowner enquiry-received email failed for lead ${leadId}`, err);
+    return { sent: false, reason: 'error' };
+  }
+}
+
+// Meta follow-up (Fabien, 2026-12-08: SMS is staying off) -- conditions:
+//   * the lead came from a Meta Instant Form and is still awaiting qualification;
+//   * the link in this email is the lead's current, unused, unexpired link (checked by its hash,
+//     so a link that a text or an earlier email already replaced is never sent);
+//   * the industry has a completion page (spray foam, solar);
+//   * there is an email address (the Instant Form asks for one).
+// No contact consent is required here: the email answers the homeowner's own enquiry and asks for
+// that consent; nothing is shared and nobody else is contacted until they give it.
+export async function sendHomeownerFollowUp(db: Db, leadId: number, rawToken: string, followUpUrl: string): Promise<HomeownerEmailResult> {
+  if (!homeownerEmailsEnabled()) return { sent: false, reason: 'disabled' };
+  try {
+    const rows = await db.sql`
+      SELECT l.status, l.homeowner_name, l.homeowner_contact->>'email' AS email, i.slug AS industry_slug,
+             (l.follow_up_token_hash = ${hashFollowUpToken(rawToken)} AND l.follow_up_token_used_at IS NULL
+               AND l.follow_up_token_expires_at > now()) AS link_current
+        FROM leads l JOIN industries i ON i.id = l.industry_id
+       WHERE l.id = ${leadId}
+    `;
+    if (rows.length === 0) return { sent: false, reason: 'lead not found' };
+    const lead = rows[0] as { status: string; homeowner_name: string; email: string | null; industry_slug: string; link_current: boolean };
+    if (lead.status !== 'QUALIFICATION_PENDING') return { sent: false, reason: `lead is ${lead.status}` };
+    if (!lead.link_current) return { sent: false, reason: 'link is no longer current' };
+    if (!isFollowUpIndustry(lead.industry_slug)) return { sent: false, reason: 'no completion page for this industry' };
+    if (!lead.email?.trim()) return { sent: false, reason: 'no email address' };
+    const content = homeownerFollowUpEmail({
+      firstName: firstName(lead.homeowner_name), leadReference: leadReference(leadId),
+      serviceLabel: categoryLabel(lead.industry_slug), followUpUrl, linkValidDays: FOLLOW_UP_TOKEN_TTL_DAYS,
+    });
+    return await recordAndSend(db, { leadId, allocationId: null, emailType: 'HOMEOWNER_FOLLOW_UP', recipient: lead.email.trim() }, content);
+  } catch (err) {
+    console.error(`Homeowner follow-up email failed for lead ${leadId}`, err);
     return { sent: false, reason: 'error' };
   }
 }

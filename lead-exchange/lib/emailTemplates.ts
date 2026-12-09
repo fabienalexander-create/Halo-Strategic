@@ -699,6 +699,68 @@ ${signOff()}`,
   };
 }
 
+// Meta follow-up (Fabien, 2026-12-08): replaces the follow-up text while SMS stays off. Sent once,
+// straight after a Meta Instant Form enquiry, with the homeowner's single-use link to finish it.
+// Same promise as the approved text: nothing is shared until they agree.
+export function homeownerFollowUpEmail(params: {
+  firstName: string;
+  leadReference: string;
+  serviceLabel: string; // e.g. "Solar & Battery"
+  followUpUrl: string;
+  linkValidDays: number;
+}): EmailContent {
+  const name = escapeHtml(params.firstName);
+  const service = escapeHtml(params.serviceLabel);
+  const reference = escapeHtml(params.leadReference);
+  return {
+    subject: `Please finish your ${params.serviceLabel} enquiry`,
+    text: `Hi ${params.firstName},
+
+Thanks for your ${params.serviceLabel} enquiry through our Facebook form. To look for a suitable specialist in your area, we need a few more details and your permission to share them.
+
+It takes about a minute:
+${params.followUpUrl}
+
+What happens next:
+1. You answer three short questions and choose what you're happy for us to do.
+2. We check your enquiry. We may phone or email you if anything needs confirming.
+3. If a specialist covers your area, we'll ask you before we pass your details to them.
+
+This link is just for you. It works once and expires after ${params.linkValidDays} days.
+
+Your reference: ${params.leadReference}
+
+If you didn't make this enquiry or have changed your mind, just reply to this email and we'll remove your details.
+
+Kind regards,
+Halo Strategic
+
+How we use your information: ${PRIVACY_POLICY_URL}`,
+    html: leadEmailLayout({
+      title: `Please finish your ${service} enquiry`,
+      preheader: `A few more details and we can look for a specialist in your area.`,
+      eyebrow: 'One more step',
+      headline: `Please finish your ${service} enquiry`,
+      bodyHtml: `${paragraph(`Hi ${name},`)}
+${paragraph(`Thanks for your ${service} enquiry through our Facebook form. To look for a suitable specialist in your area, we need a few more details and your permission to share them. It takes about a minute.`)}
+${primaryButton(escapeHtml(params.followUpUrl), 'Finish my enquiry')}
+<div style="margin-top:22px;font-family:'Courier New',Courier,monospace;font-size:12px;line-height:16px;letter-spacing:1px;text-transform:uppercase;color:#7A5F33;">What happens next</div>
+${stepList([
+  "You answer three short questions and choose what you're happy for us to do.",
+  "We check your enquiry. We may phone or email you if anything needs confirming.",
+  "If a specialist covers your area, we'll ask you before we pass your details to them.",
+])}
+${smallNote(`This link is just for you. It works once and expires after ${params.linkValidDays} days.`)}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 4px;border-collapse:collapse;">
+${detailRows([{ label: 'Your reference', valueHtml: reference, mono: true }])}
+</table>
+${paragraph("If you didn't make this enquiry or have changed your mind, just reply to this email and we'll remove your details.")}
+${signOff()}`,
+      footerHtml: HOMEOWNER_FOOTER,
+    }),
+  };
+}
+
 export function homeownerMatchedEmail(params: {
   firstName: string;
   leadReference: string;

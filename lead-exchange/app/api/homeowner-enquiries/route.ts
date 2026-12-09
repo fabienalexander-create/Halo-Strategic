@@ -5,6 +5,7 @@ import { attemptSync, buildLeadRowValues } from '../../../lib/sheetsSync';
 import { queueVerification, sqlFromClient } from '../../../lib/smsVerification';
 import { sendPendingVerifications } from '../../../lib/smsSender';
 import { sendHomeownerEnquiryReceived } from '../../../lib/homeownerEmail';
+import { notifyAdminsOfLead } from '../../../lib/adminLeadAlert';
 
 // Minimal in-memory rate limiting per Netlify Function instance — same floor as /api/contact
 // and /api/admin/login, not a replacement for a real rate-limiter.
@@ -275,6 +276,7 @@ export async function POST(req: NextRequest) {
     // Homeowner "enquiry received" email. Off unless HOMEOWNER_EMAILS_ENABLED=true; checks consent
     // and sends at most once (lib/homeownerEmail.ts). After commit, and it never throws.
     await sendHomeownerEnquiryReceived(db, leadId);
+    await notifyAdminsOfLead(db, leadId, 'NEW_WEBSITE'); // internal, never throws
 
     return NextResponse.json(
       {
