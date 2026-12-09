@@ -75,7 +75,7 @@ export default function CookieConsentGtm() {
       padding: '18px 20px', boxShadow: '0 12px 32px rgba(0,0,0,0.3)', fontSize: 14, lineHeight: 1.55,
     }}>
       <p style={{ margin: '0 0 12px', color: '#fff' }}>
-        We use cookies that are essential for the site to work, and, with your consent, analytics cookies to understand how it&rsquo;s used.
+        We use cookies that are essential for the site to work, and, with your consent, analytics and advertising cookies (Google Analytics and the Meta Pixel) to understand how it&rsquo;s used and to measure our adverts.
         See our <a href="/cookie-policy" style={{ color: '#D8BE8F', textDecoration: 'underline' }}>Cookie Policy</a>.
       </p>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
