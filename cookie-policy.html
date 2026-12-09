@@ -257,7 +257,7 @@
 <body>
 <!-- Cookie consent banner -->
 <div id="halo-cookie-banner" style="display:none;position:fixed;left:16px;right:16px;bottom:16px;z-index:9999;max-width:620px;margin:0 auto;background:var(--navy-deep,#101A30);color:#fff;border:1px solid rgba(216,190,143,0.35);border-radius:10px;padding:18px 20px;box-shadow:0 12px 32px rgba(0,0,0,0.3);font-size:14px;line-height:1.55;font-family:inherit;">
-  <p style="margin:0 0 12px;">We use cookies that are essential for the site to work, and, with your consent, analytics cookies to understand how it's used. See our <a href="/cookie-policy" style="color:#D8BE8F;text-decoration:underline;">Cookie Policy</a>.</p>
+  <p style="margin:0 0 12px;">We use cookies that are essential for the site to work, and, with your consent, analytics and advertising cookies (Google Analytics and the Meta Pixel) to understand how it's used and to measure our adverts. See our <a href="/cookie-policy" style="color:#D8BE8F;text-decoration:underline;">Cookie Policy</a>.</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap;">
     <button type="button" onclick="window.haloConsent.accept()" style="background:#B08D57;color:#101A30;border:none;padding:9px 18px;border-radius:6px;font-weight:600;font-size:14px;cursor:pointer;">Accept</button>
     <button type="button" onclick="window.haloConsent.reject()" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,0.45);padding:9px 18px;border-radius:6px;font-size:14px;cursor:pointer;">Reject non-essential</button>
@@ -304,9 +304,9 @@ if (window.__haloShowBanner) {
   <div class="container">
     <div class="eyebrow">Legal</div>
     <h1>Cookie Policy</h1>
-    <div class="updated">Last updated: 25 July 2026</div>
+    <div class="updated">Last updated: 9 December 2026</div>
 
-    <div class="notice">Short version: this site uses Google Analytics 4, deployed through Google Tag Manager, to understand traffic and page performance. It does not use advertising or retargeting cookies. This page will be updated first if that changes.</div>
+    <div class="notice">Short version: if you accept cookies, this site uses Google Analytics 4 to understand traffic and page performance, and the Meta Pixel to measure whether our Facebook and Instagram adverts lead to enquiries. Both are loaded through Google Tag Manager, and neither loads if you reject non-essential cookies.</div>
 
     <h2>What a cookie is</h2>
     <p>A cookie is a small text file a website can ask your browser to store, typically used to remember you between visits or track behaviour across a site.</p>
@@ -315,9 +315,12 @@ if (window.__haloShowBanner) {
     <table>
       <tr><th>Cookie</th><th>Set by</th><th>Purpose</th></tr>
       <tr><td>_ga, _ga_*</td><td>Google Analytics 4</td><td>Distinguishes visitors and sessions for aggregate site analytics.</td></tr>
+      <tr><td>_fbp</td><td>Meta Pixel (Meta Platforms Ireland)</td><td>Measures whether visits from our Facebook and Instagram adverts lead to an enquiry or application. Set only if you accept.</td></tr>
       <tr><td>Form handling</td><td>Netlify Forms</td><td>Minimal functional cookie/token as part of standard anti-spam and submission handling.</td></tr>
     </table>
-    <p>We do not set advertising, retargeting, or cross-site tracking cookies. If that changes, for example if Google Ads conversion tracking or a retargeting pixel is added, this page will be updated first, and the date at the top will change.</p>
+    <h2>Meta Pixel</h2>
+    <p>If you accept cookies, the Meta Pixel (provided by Meta Platforms Ireland Ltd) is loaded through Google Tag Manager. We use it to measure our Facebook and Instagram adverts: it records that a page was viewed and, when you submit one of our forms, that an enquiry or application was made. It does not receive the details you type into our forms. Meta may combine this with information it already holds about your Facebook or Instagram account, under its own privacy policy at facebook.com/privacy/policy. If you reject non-essential cookies, the Meta Pixel is not loaded.</p>
+    <p>We do not use any other advertising or retargeting cookies. If that changes, this page will be updated first, and the date at the top will change.</p>
 
     <h2>Google Analytics</h2>
     <p>Google Analytics 4 is deployed through Google Tag Manager (container ID GTM-T49HRT6J) to understand which pages are viewed, how visitors arrive at the site, and which pages lead to a Commercial Diagnostic or Audit enquiry. This is aggregate, statistical data, not used to identify you individually. See Google's own policies at <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a>.</p>

@@ -13,7 +13,7 @@ export default function PrivacyPolicyPage() {
       <div className="container">
         <div className="eyebrow">Legal</div>
         <h1 style={{ fontSize: '1.8rem', marginBottom: 20 }}>Privacy Policy</h1>
-        <p className="form-note" style={{ marginBottom: 24 }}>Version 2026-11-13-v0.3. Last updated 13 November 2026.</p>
+        <p className="form-note" style={{ marginBottom: 24 }}>Version 2026-12-09-v0.4. Last updated 9 December 2026.</p>
 
         <h2 style={{ fontSize: '1.2rem', margin: '24px 0 10px' }}>1. Who we are</h2>
         <p>Halo Strategic Ltd is the controller of the personal information described in this policy. We are registered in England and Wales (company number 17409402), registered office 71-75 Shelton Street, London WC2H 9JQ.</p>
@@ -89,7 +89,7 @@ export default function PrivacyPolicyPage() {
 
         <h2 style={{ fontSize: '1.2rem', margin: '24px 0 10px' }}>6. Marketing</h2>
         <p>We only send marketing emails if you tick the optional marketing box. Homeowners can opt in to occasional home-improvement tips; buyers can opt in to occasional updates from Halo Strategic. Account and lead notifications to buyers are service messages, not marketing.</p>
-        <p>Every marketing email has an unsubscribe link. You can also email us to stop at any time. We do not sell your details to anyone for marketing, and we do not use advertising cookies or retargeting pixels.</p>
+        <p>Every marketing email has an unsubscribe link. You can also email us to stop at any time. We do not sell your details to anyone for marketing. If you accept cookies, we use the Meta Pixel to measure whether our Facebook and Instagram adverts lead to enquiries; it does not receive the details you type into our forms. See our <a href="/cookie-policy" style={{ color: 'var(--bronze)' }}>Cookie Policy</a>.</p>
 
         <h2 style={{ fontSize: '1.2rem', margin: '24px 0 10px' }}>7. Service providers and international transfers</h2>
         <p>We use these providers to run the site and the Lead Exchange. They act on our instructions.</p>
@@ -98,7 +98,8 @@ export default function PrivacyPolicyPage() {
           <tbody>
             <tr><td style={{ padding: '4px 8px' }}>Netlify</td><td style={{ padding: '4px 8px' }}>Website hosting, form submissions, Lead Exchange application and database</td><td style={{ padding: '4px 8px' }}>United States</td></tr>
             <tr><td style={{ padding: '4px 8px' }}>Resend</td><td style={{ padding: '4px 8px' }}>Sends our automated emails (e.g. confirming a buyer application has been received)</td><td style={{ padding: '4px 8px' }}>United States</td></tr>
-            <tr><td style={{ padding: '4px 8px' }}>Google</td><td style={{ padding: '4px 8px' }}>Fonts (loaded on every page), Google Analytics 4 via Tag Manager only if you accept analytics cookies, Google Workspace for our email, and Google Sheets, where we keep an internal operational copy of homeowner enquiry details (name, contact details, postcode, enquiry answers) to track and action them</td><td style={{ padding: '4px 8px' }}>United States</td></tr>
+            <tr><td style={{ padding: '4px 8px' }}>Google</td><td style={{ padding: '4px 8px' }}>Fonts (loaded on every page), Google Analytics 4 via Tag Manager only if you accept cookies, Google Workspace for our email, and Google Sheets, where we keep an internal operational copy of homeowner enquiry details (name, contact details, postcode, enquiry answers) to track and action them</td><td style={{ padding: '4px 8px' }}>United States</td></tr>
+            <tr><td style={{ padding: '4px 8px' }}>Meta</td><td style={{ padding: '4px 8px' }}>The Meta Pixel, only if you accept cookies, to measure our Facebook and Instagram adverts; and Meta Lead Ads, if you enquire through a form on Facebook or Instagram</td><td style={{ padding: '4px 8px' }}>Ireland and United States</td></tr>
             <tr><td style={{ padding: '4px 8px' }}>Tide</td><td style={{ padding: '4px 8px' }}>Business banking and buyer payment links</td><td style={{ padding: '4px 8px' }}>United Kingdom</td></tr>
           </tbody>
         </table>
