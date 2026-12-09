@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { apiPath } from '../../lib/basePath';
 import { BUYER_REPLACEMENT_POLICY_CONFIG, INDUSTRY_LABELS, isConfiguredIndustrySlug } from '../../lib/industries';
@@ -114,7 +114,13 @@ function ReplacementPolicyAcknowledgement({
 }
 
 export default function BuyerApplicationForm() {
+  // ?industry=solar_battery (from an ad or an industry page) preselects that industry. Only a live
+  // industry is accepted; the applicant can still change it.
   const [a, setA] = useState<Answers>({});
+  useEffect(() => {
+    const slug = new URLSearchParams(window.location.search).get('industry');
+    if (slug && isConfiguredIndustrySlug(slug)) setA((prev) => (prev.industry_slug ? prev : { ...prev, industry_slug: slug }));
+  }, []);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<{ reference: string; status: string } | null>(null);
   const [error, setError] = useState<string | null>(null);

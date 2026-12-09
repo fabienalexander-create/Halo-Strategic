@@ -189,7 +189,7 @@ export default function HomePage() {
               <h3>United Kingdom</h3>
               <p>
                 Our acquisition, qualification and buyer-approval systems are live and running across our
-                current UK markets: Spray Foam Removal, with Solar &amp; Battery and Roofing opening to
+                current UK markets: Spray Foam Removal and Solar &amp; Battery, with Roofing opening to
                 new buyers as we establish coverage.
               </p>
             </div>
@@ -238,7 +238,7 @@ export default function HomePage() {
             <details>
               <summary>Which markets do you operate in today?</summary>
               <p>
-                The UK is live today, with Spray Foam Removal open to new buyers and Solar &amp; Battery
+                The UK is live today, with Spray Foam Removal and Solar &amp; Battery open to new buyers
                 and Roofing opening as we establish coverage. We&rsquo;re building the same approach for
                 US buyers, market by market.
               </p>

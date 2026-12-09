@@ -86,11 +86,11 @@ export default function BecomeABuyerLandingPage({
           <h2 style={{ fontSize: '1.5rem', marginBottom: 16 }}>Enquiries are generated, checked, then offered.</h2>
           <p>
             Enquiries are generated through targeted acquisition campaigns, then checked against
-            criteria agreed with each buyer before being offered. Today, this is live for{' '}
-            <Link href="/spray-foam-removal" style={{ color: 'var(--bronze)' }}>Spray Foam Removal</Link>.{' '}
-            <Link href="/solar-battery" style={{ color: 'var(--bronze)' }}>Solar &amp; Battery</Link> and{' '}
-            <Link href="/roofing" style={{ color: 'var(--bronze)' }}>Roofing</Link> are configured in
-            the platform, but not yet open to new buyers while we establish coverage in those markets.
+            criteria agreed with each buyer before being offered. Today, this is open to new buyers for{' '}
+            <Link href="/spray-foam-removal" style={{ color: 'var(--bronze)' }}>Spray Foam Removal</Link> and{' '}
+            <Link href="/solar-battery" style={{ color: 'var(--bronze)' }}>Solar &amp; Battery</Link>.{' '}
+            <Link href="/roofing" style={{ color: 'var(--bronze)' }}>Roofing</Link> is configured in
+            the platform, but not yet open to new buyers while we establish coverage.
           </p>
         </div>
       </section>
@@ -130,7 +130,7 @@ export default function BecomeABuyerLandingPage({
             </details>
             <details>
               <summary>Which industries are supported?</summary>
-              <p>Spray Foam Removal is live today. Solar &amp; Battery and Roofing are configured in the platform but not yet open to new buyers.</p>
+              <p>Spray Foam Removal and Solar &amp; Battery are open to new buyers today. Roofing is configured in the platform but not yet open to new buyers.</p>
             </details>
             <details>
               <summary>How are enquiries generated?</summary>
