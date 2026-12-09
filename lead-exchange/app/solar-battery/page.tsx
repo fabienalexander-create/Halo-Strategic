@@ -7,9 +7,9 @@ import { indexablePage } from '../../lib/seo';
 // Copy rules for this page, so later edits keep it honest:
 //   - No prices, ranges or "from" figures until Fabien approves commercial terms.
 //   - Geography-neutral: no claim of coverage in any area.
-//   - Expressions of interest only: solar and battery is not yet open to new buyers while coverage is
-//     established, matching /become-a-buyer. Nothing may imply buyers can purchase solar and battery
-//     leads now. Change this only when Fabien opens solar and battery to buyers.
+//   - Open to new buyers (Fabien, 2026-12-09, ahead of installer ads): installers apply through
+//     /become-a-buyer/apply. Still no promise of volume or of coverage in any area: every application
+//     is reviewed and coverage is confirmed on the onboarding call before anything is activated.
 //   - No historic acquisition costs (cost-per-lead figures), so they cannot be read as prices.
 //   - Founder figures: GBP 102,663.59 and 15,797 leads are two campaigns only (Ads Manager screenshot
 //     in the 2023 Alexander Twelve media deck, no dates or trade shown). Keep them labelled as
@@ -18,7 +18,7 @@ import { indexablePage } from '../../lib/seo';
 //     from release of the full lead details (v2026-11-26-v1.1, effective 26 November 2026).
 //   - No em or en dashes (house style).
 
-const REGISTER_HREF = '/become-a-buyer/register-interest?utm_source=organic&utm_campaign=solar-page';
+const APPLY_HREF = '/become-a-buyer/apply?industry=solar_battery&utm_source=organic&utm_campaign=solar-page';
 const h2 = { fontSize: '1.5rem', marginBottom: 16 } as const;
 const link = { color: 'var(--bronze)' } as const;
 
@@ -43,12 +43,12 @@ export default function SolarBatteryPage() {
               agreed with each buyer. Approved buyers see a redacted preview first and pay only for the leads they accept.
             </p>
             <div className="hero-actions">
-              <Link href={REGISTER_HREF} className="btn btn-bronze">
-                Register Your Interest
+              <Link href={APPLY_HREF} className="btn btn-bronze">
+                Apply to Become a Buyer
               </Link>
             </div>
             <p className="form-note" style={{ marginTop: 12 }}>
-              Solar and battery isn&rsquo;t open to new buyers yet while we establish coverage. Register your interest and we&rsquo;ll contact you when it opens.
+              Now open to UK installers. Every application is reviewed, and coverage is confirmed on an onboarding call before anything is activated.
             </p>
           </div>
           <div className="hero-art" data-reveal>
@@ -140,7 +140,7 @@ export default function SolarBatteryPage() {
             have told us you can take on, and on the terms of your agreement.
           </p>
           <p>
-            Solar and battery isn&rsquo;t open to new buyers yet while we establish coverage, and we don&rsquo;t advertise specific areas. When you register your interest, tell us the areas you cover. If solar and battery opens for you, coverage is confirmed on your onboarding call before anything is activated.
+            We don&rsquo;t advertise specific areas. When you apply, tell us the areas you cover, and coverage is confirmed on your onboarding call before anything is activated.
           </p>
         </div>
       </section>
@@ -228,14 +228,13 @@ export default function SolarBatteryPage() {
             <details>
               <summary>Which areas do you cover?</summary>
               <p>
-                We don&rsquo;t advertise specific areas. Tell us your territory when you register your interest, and coverage is confirmed on your onboarding call before anything is activated.
+                We don&rsquo;t advertise specific areas. Tell us your territory when you apply, and coverage is confirmed on your onboarding call before anything is activated.
               </p>
             </details>
             <details>
               <summary>Can I start buying solar and battery leads now?</summary>
               <p>
-                Not yet. Solar and battery isn&rsquo;t open to new buyers while we establish coverage. Register your
-                interest and we&rsquo;ll contact you when it opens. From there, every application is reviewed
+                Yes, you can apply now. Every application is reviewed
                 individually, and every approved buyer has an onboarding call to confirm fit, coverage and
                 terms before the account is activated.
               </p>
@@ -247,14 +246,13 @@ export default function SolarBatteryPage() {
       <section className="band">
         <div className="container">
           <div className="eyebrow">Becoming a Buyer</div>
-          <h2 style={h2}>Register your interest in solar and battery leads.</h2>
+          <h2 style={h2}>Apply to buy solar and battery leads.</h2>
           <p>
-            Solar and battery isn&rsquo;t open to new buyers yet while we establish coverage. Register your interest and
-            we&rsquo;ll contact you when it opens. Access is never automatic: every buyer is reviewed and
+            Solar and battery is open to new buyers. Access is never automatic: every buyer is reviewed and
             completes an onboarding call before anything is offered.
           </p>
-          <Link href={REGISTER_HREF} className="btn btn-bronze" style={{ marginTop: 12 }}>
-            Register Your Interest
+          <Link href={APPLY_HREF} className="btn btn-bronze" style={{ marginTop: 12 }}>
+            Apply to Become a Buyer
           </Link>
           <p className="form-note" style={{ marginTop: 32 }}>
             Homeowner looking into solar or battery storage?{' '}
