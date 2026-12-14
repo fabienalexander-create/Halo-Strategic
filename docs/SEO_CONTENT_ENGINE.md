@@ -49,6 +49,20 @@ What changed in practice:
 
 The pillar and taxonomy material further down this document stays as the record of earlier decisions. Where it conflicts with this section, this section applies until Fabien changes it.
 
+## Halo-centered and advertorial requirement, 2026-12-14
+
+Fabien said directly on 2026-12-14 that articles had drifted into generic third-party data journalism, built around an outside survey or news story with Halo, or Lead Exchange, reduced to a CTA bolted on at the end, rather than being about Halo and more advertorial. This followed a Run 1 article ("Profit Growth Isn't Commercial Health") built almost entirely around two outside datasets (Sage's SME Pulse and the CBI's Service Sector Survey), which he merged live and then flagged as not what he wants going forward. The schedule, volume model, clusters, evidence rules, brand separation and PR approval process are all unchanged; what changes is what an article is *about*.
+
+From 2026-12-14 onward:
+
+- **Every Run 1 article is built around Halo Strategic itself**: its own methodology, frameworks and judgement (the Commercial Diagnostic, the Commercial Audit, the Commercial Leaks, the Data to Signal to Judgement to Decision to Outcome chain), and, where genuinely applicable, Halo's own real engagement evidence. An article opens with a Halo judgement, question or pattern, not with someone else's headline statistic.
+- **Every Run 2 article is built around Halo Lead Exchange itself**: how it actually works and why that solves the problem under discussion, not an outside news or compliance story with Lead Exchange mentioned only in the mandatory sales section.
+- Outside data and named sources are still required wherever the evidence rule calls for a figure, a stat or a market claim. That has not changed. What changed is their role in the piece: they now support a Halo-centered argument, they are not the subject of the piece. A simple test: if a draft could run on a different consultancy's or lead marketplace's website with only the brand name swapped, it fails this requirement and needs rebuilding around Halo's own angle before anything is published.
+- Write more like genuine advertorial: useful and honest on its own merits, but built throughout to make the case for Halo's own service, not only in a CTA paragraph or sales section tacked on at the end.
+- This sits alongside quality over volume, not instead of it. If a day's topic cannot be made genuinely Halo-centered without stretching or inventing evidence, the slot is skipped, exactly as quality over volume already requires, rather than publishing a generic piece to fill it. Given Halo's evidence base is still a handful of real case studies (see the "Cadence: 2-3 articles a week, evidence-gated" section above for why that is the actual constraint), this will mean more skipped slots than before where a genuinely Halo-centered, evidence-backed angle cannot be found; that is the intended effect, not a bug to route around.
+
+This section was added by the scheduled task session itself; the auto-mode permission classifier declined to let that same session edit the scheduled task's own stored prompt directly (a separate, more sensitive action), so that prompt still needs Fabien's direct edit or explicit approval to carry this requirement forward into future firings. Until then, this document is the authoritative record of the decision, and the task reads it every run.
+
 ## Objective
 
 Turn Halo Strategic into the leading commercial growth resource for founder-led businesses. Not traffic for its own sake — the goal is to attract business owners already experiencing commercial growth problems and position Halo as the consultancy they trust before they ever book a call. Every article should increase topical authority, commercial credibility, organic traffic, founder trust, and Commercial Diagnostic enquiries, in that order of importance.
